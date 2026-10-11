@@ -1,0 +1,299 @@
+% Compile with pdfLaTeX (twice), or upload this single file to Overleaf.
+% No external bibliography, class file, fonts, or images are required.
+% Replace the team number below before submission.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.78in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\linespread{1.02}
+\raggedbottom
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+\setlist[itemize]{leftmargin=1.2em,topsep=3pt,itemsep=2pt,parsep=0pt}
+\pagestyle{plain}
+
+% ---------- Editable team information ----------
+\newcommand{\teamnumber}{13}
+\newcommand{\memberA}{Kewen~Qiu}
+\newcommand{\memberB}{Haochuan~Zhou}
+\newcommand{\memberC}{Ziheng~Ouyang}
+\newcommand{\memberD}{Dicheng~Liu}
+\newcommand{\memberE}{Jiadong~Hou}
+
+\hypersetup{
+  pdftitle={Typed Decision Models for Language-Driven Agents: A Jev-Centered Survey},
+  pdfauthor={Team \teamnumber},
+  pdfsubject={NLP Course Project, Track A: Survey, Phase 1 Proposal}
+}
+
+\begin{document}
+
+\begin{center}
+  {\fontsize{14}{16}\selectfont\bfseries
+  Typed Decision Models for Language-Driven Agents:\\
+  A Jev-Centered Survey of Methods, Applications,\\
+  and Capability Boundaries\par}
+  \vspace{4pt}
+  {NLP Course Project Proposal\quad Track A: Survey\quad October 2026}
+\end{center}
+\vspace{-3pt}
+
+\section{Team Members and Responsibilities}
+
+\textbf{Track A: Survey. Five members; team number: \teamnumber.}
+
+\textbf{\memberA:} foundations, scope, and the links between classification,
+ranking, and language-based decisions; terminology and initial taxonomy.
+\textbf{\memberB:} Jev and related models; decision readout, training,
+shared computation, and documented versus undisclosed mechanisms.
+\textbf{\memberC:} embodied applications; skill selection, state
+representations, consequence prediction, and failure conditions.
+\textbf{\memberD:} computer use; interface representations, candidate
+construction, grounding, and the division of planning and execution.
+\textbf{\memberE:} calibration, selective decisions, complete cost
+accounting, and cross-application synthesis.
+Each member will cover approximately four to six core papers and cross-review
+another member's evidence. Final writing, slides, and reference checks are
+shared; actual contributions will be recorded individually.
+
+\section{Background and Motivation}
+
+Language model agents repeatedly choose among interface elements, tools,
+and robot skills. These tasks connect classification and candidate ranking
+to generative action prediction~\cite{bert,pangu,saycan,mind2web}.
+Jev is a useful case study: its interface exposes typed decisions and
+probability estimates, and its developer describes RLCD as a post-training
+approach~\cite{primer,systemone}. Its architecture and complete training
+recipe, however, remain undisclosed~\cite{jevbenchmark}. A survey must
+therefore distinguish documented mechanisms, empirical findings, and
+unresolved questions.
+
+We will examine how decision representation, learning signals, and external
+planning affect quality, reliability, and computational cost. Embodied
+interaction and computer use provide complementary settings: both require
+language-conditioned action selection, but differ in observations, candidate
+construction, and execution constraints. Organizing Jev and related methods
+within a common framework will help identify when local decision improvements
+translate into task-level gains and which effects can reasonably be attributed
+to the model. Foundations such as BERT and LLMs will be introduced only as
+needed for these comparisons.
+
+\section{Problem Definition and Research Questions}
+
+\textbf{Scope.} Given a natural language goal $g$, a state $s_t$, and a
+candidate action set $\mathcal{A}_t$, we compare how models score or select
+actions and how repeated decisions affect task outcomes. We include studies
+of candidate selection, confidence estimation, and planning--execution
+decomposition. Embodied and GUI tasks serve as application settings;
+benchmarks are distinguished from model contributions.
+
+\textbf{RQ1: Modeling and attribution.}
+How do decision readout, training signals, and shared computation differ
+across methods? Which controlled comparisons isolate their effects from
+those of the underlying model, interface, and candidate information?
+
+\textbf{RQ2: Applications and limitations.}
+How do state representations, candidate sources, and predictions of action
+consequences affect success and failure in embodied and GUI tasks? Which
+functions depend on external models, simulators, or execution components?
+
+\textbf{RQ3: Reliability and efficiency.}
+Under matched information, candidates, and budgets, how should decision
+accuracy, probability calibration, and end-to-end task cost be jointly evaluated?
+
+% The proposal body ends on page 2; references start on a separate page.
+\newpage
+
+\section{Research Plan and Feasibility}
+
+\textbf{Initial taxonomy.} We will organize methods along four complementary
+dimensions, with embodied interaction and computer use as application axes:
+\begin{itemize}
+  \item \textbf{Decision readout:} generated answer sequences, candidate
+  probabilities or rankings, and dedicated classification or action heads.
+  Output type constraints and internal architecture will be recorded separately.
+  \item \textbf{Learning signals:} supervised labels, distillation, and reward
+  feedback; task adaptation will be distinguished from calibration objectives.
+  Undisclosed training details will remain explicitly unknown.
+  \item \textbf{Uncertainty handling:} raw probabilities, post-hoc calibration,
+  abstention, and escalation. Output validity, decision correctness, and
+  probability reliability will be evaluated separately.
+  \item \textbf{Inference organization:} individual decisions, shared-context
+  batching, hierarchical planning and execution, and confidence-based
+  coordination between fast and deliberative models.
+\end{itemize}
+
+\textbf{Literature and evidence collection.}
+The initial bibliography contains 15 scholarly papers: foundations and
+evaluation~\cite{bert,pangu,calibration,alfworld,androidworld}, related action
+models~\cite{saycan,mind2web,guiactor}, Jev-focused studies~\cite{visualjev,reflex,jevbenchmark,jevmobile,codeowns,fastmodels},
+and an early evidence review~\cite{audit}.
+Two official sources are listed separately from the scholarly
+count~\cite{primer,systemone}. The initial search cutoff is October 11, 2026.
+We will extend searches in ACL Anthology, conference proceedings, and arXiv
+using ``typed decision model,'' ``Jev,'' ``language action selection,'' and
+``calibration,'' followed by citation tracing. Publication status and versions
+will be logged; preprints will be labeled explicitly.
+
+A shared evidence record will capture models, training, observations,
+candidates, tasks, data, budgets, metrics, limitations, and source locations.
+We will prioritize within-paper controls and preserve differences in models,
+data, action spaces, and budgets across studies. Cost analysis will include
+perception, candidate construction, planning, fallback, and retries, distinguishing
+successful-trajectory averages from costs over all attempted tasks.
+
+\textbf{Feasibility.} The core survey relies on accessible papers and published
+results, without requiring new experiments, training hardware, or paid APIs.
+Related open methods will support mechanism comparisons when Jev's internal
+details are unavailable. Shared records and cross-review will maintain consistency.
+
+\section{Expected Outcomes}
+
+We will produce an eight-page survey using the official ACL \LaTeX{} template,
+with at least 20 scholarly references, a taxonomy figure, two application
+comparison tables, and a traceable evidence record. Analysis of candidate
+coverage, calibration under task shifts, and complete task costs will yield
+two or three testable research questions. We will also deliver the required
+interim report, final presentation, and individual contribution statements.
+
+\section{Project Timeline}
+
+\textbf{Proposal --- October 12, 2026:}
+submit the scope, research questions, initial taxonomy, and bibliography.
+\textbf{Literature review and interim milestone --- deadline to be announced:}
+expand and cross-review the reading set; prepare a preliminary taxonomy and
+comparisons, a two- to three-page report, and at most five slides.
+\textbf{Synthesis and final report --- deadline to be announced:}
+complete the cross-application analysis, eight-page ACL report, at least
+20 scholarly references, and contribution records.
+\textbf{Presentation --- assigned class date:}
+submit final slides by 23:59 on the preceding day; every member will
+participate in the presentation or discussion.
+
+\clearpage
+
+{\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{bert}
+Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. 2019.
+\href{https://aclanthology.org/N19-1423/}{BERT: Pre-training of Deep
+Bidirectional Transformers for Language Understanding}.
+\emph{NAACL-HLT}, pp.\ 4171--4186.
+
+\bibitem{pangu}
+Yu Gu, Xiang Deng, and Yu Su. 2023.
+\href{https://aclanthology.org/2023.acl-long.270/}{Don't Generate,
+Discriminate: A Proposal for Grounding Language Models to Real-World
+Environments}. \emph{ACL}, pp.\ 4928--4949.
+
+\bibitem{calibration}
+Chuan Guo, Geoff Pleiss, Yu Sun, and Kilian Q.\ Weinberger. 2017.
+\href{https://proceedings.mlr.press/v70/guo17a.html}{On Calibration of
+Modern Neural Networks}. \emph{ICML}, PMLR 70, pp.\ 1321--1330.
+
+\bibitem{saycan}
+Brian Ichter, Anthony Brohan, Yevgen Chebotar, et al.\ 2023.
+\href{https://proceedings.mlr.press/v205/ichter23a.html}{Do As I Can,
+Not As I Say: Grounding Language in Robotic Affordances}.
+\emph{CoRL 2022 Proceedings}, PMLR 205, pp.\ 287--318.
+
+\bibitem{mind2web}
+Xiang Deng, Yu Gu, Boyuan Zheng, et al.\ 2023.
+\href{https://proceedings.neurips.cc/paper_files/paper/2023/hash/5950bf290a1570ea401bf98882128160-Abstract-Datasets_and_Benchmarks.html}{Mind2Web:
+Towards a Generalist Agent for the Web}.
+\emph{NeurIPS}, Datasets and Benchmarks, vol.\ 36.
+
+\bibitem{guiactor}
+Qianhui Wu, Kanzhi Cheng, Rui Yang, et al.\ 2025.
+\href{https://proceedings.neurips.cc/paper_files/paper/2025/hash/16130af940e9dabb43c726119bd3b42e-Abstract-Conference.html}{GUI-Actor:
+Coordinate-Free Visual Grounding for GUI Agents}.
+\emph{NeurIPS}, vol.\ 38.
+
+\bibitem{alfworld}
+Mohit Shridhar, Xingdi Yuan, Marc-Alexandre C\^{o}t\'{e}, et al.\ 2021.
+\href{https://openreview.net/forum?id=0IOX0YcCdTn}{ALFWorld:
+Aligning Text and Embodied Environments for Interactive Learning}.
+\emph{ICLR}.
+
+\bibitem{androidworld}
+Christopher Rawles, Sarah Clinckemaillie, Yifan Chang, et al.\ 2025.
+\href{https://openreview.net/forum?id=il5yUQsrjC}{AndroidWorld:
+A Dynamic Benchmarking Environment for Autonomous Agents}.
+\emph{ICLR}.
+
+\bibitem{visualjev}
+Guanxu Yu and Yuhang Yao. 2026.
+\href{https://arxiv.org/abs/2609.25845}{Visual Jev: Accurate and Efficient
+Decisions from Shared Visual Context}.
+\emph{arXiv preprint}, arXiv:2609.25845, version 1.
+
+\bibitem{reflex}
+Tiantong Wu and Wei Yang Bryan Lim. 2026.
+\href{https://arxiv.org/abs/2609.26532}{REFLEX with Jev for Efficient
+Selective Control in LLM Agents}.
+\emph{arXiv preprint}, arXiv:2609.26532, version 1.
+
+\bibitem{jevbenchmark}
+Tobias Deu\ss er, Lorenz Sparrenberg, and Rafet Sifa. 2026.
+\href{https://arxiv.org/abs/2609.37647}{Evaluating and Benchmarking
+the System One Model Jev}.
+\emph{arXiv preprint}, arXiv:2609.37647, version 1.
+
+\bibitem{jevmobile}
+Linghua Zhang. 2026.
+\href{https://arxiv.org/abs/2609.30186}{Jev-Mobile: Jev as an Executor
+for Mobile GUI Agents}.
+\emph{arXiv preprint}, arXiv:2609.30186, version 1.
+
+\bibitem{codeowns}
+Yaodong Yang, Hongyao Tang, Yi Ma, et al.\ 2026.
+\href{https://arxiv.org/abs/2610.01834}{Code Owns the Simulation,
+Jev Owns the Evaluation}.
+\emph{arXiv preprint}, arXiv:2610.01834, version 1.
+
+\bibitem{fastmodels}
+Jiawei Li. 2026.
+\href{https://arxiv.org/abs/2610.02267}{Fast Models, Slow Evidence:
+A Paired and Self-Audited Evaluation of System-1 Decision Models
+for LLM Agent Harnesses}.
+\emph{arXiv preprint}, arXiv:2610.02267, version 1.
+
+\bibitem{audit}
+Lijuan Tang and Yuemeng Zheng. 2026.
+\href{https://arxiv.org/abs/2609.32160}{Typed Decision Models:
+An Early Evidence Audit and Evaluation Checklist}.
+\emph{arXiv preprint}, arXiv:2609.32160, version 1.
+
+\bibitem{primer}
+TypeSafe AI.
+\href{https://docs.typesafe.ai/introduction/machine-learning-primer}{AI primer}.
+Official documentation. Accessed October 11, 2026.
+
+\bibitem{systemone}
+TypeSafe AI.
+\href{https://docs.typesafe.ai/concepts/system-one}{System One}.
+Official documentation. Accessed October 11, 2026.
+
+\end{thebibliography}
+
+\noindent Titles link to original sources. References 1--15 are scholarly
+papers; references 16--17 are official documentation and are not counted
+toward the scholarly-paper total.
+}
+
+\end{document}
