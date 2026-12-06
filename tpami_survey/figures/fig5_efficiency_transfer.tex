@@ -1,0 +1,95 @@
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}
+
+% ==================== PANEL (a): Efficiency Transfer Gap ====================
+\begin{axis}[
+  name=ef1,
+  width=9.5cm, height=4.75cm,
+  at={(0,0)},
+  ybar=1.2pt,
+  bar width=5.2pt,
+  ylabel={Cost Change vs.\ LLM Baseline (\%)},
+  ylabel style={font=\sffamily\scriptsize, yshift=-2pt},
+  tick label style={font=\sffamily\tiny},
+  title={\textbf{(a) Local vs.\ End-to-End Cost Transfer Across Agent Workflows \cite{ling2026fasterdecisions,zhang2026scopeact}}},
+  title style={font=\sffamily\scriptsize, text=NavyBlue, yshift=-2pt},
+  symbolic x coords={ReAct,Reflexion,T3A,AutoDroid,FastAgent,ScopeAct*},
+  xtick=data,
+  xticklabel style={font=\sffamily\tiny},
+  ymin=-106, ymax=20,
+  ymajorgrids=true,
+  grid style={draw=RuleGray!60, dashed, line width=0.35pt},
+  extra y ticks={0},
+  extra y tick style={grid=major, grid style={solid, draw=black!70, line width=0.6pt}},
+  legend style={font=\sffamily\tiny, at={(0.02,0.03)}, anchor=south west, draw=RuleGray, fill=white, fill opacity=0.92, inner sep=2pt, row sep=-1pt, legend columns=3}
+]
+% Per-decision cost change (%) [computed verbatim from Ling et al. Table 7/8 & ScopeAct Luna vs Sol selector]
+% ReAct: (122-468)/468 = -73.9%; Reflexion: (124-479)/479 = -74.1%; T3A: (480-1413)/1413 = -66.0%;
+% AutoDroid: (94-436)/436 = -78.4%; FastAgent: (346-1102)/1102 = -68.6%; ScopeAct* (vs w/o deleg.): -95.4% (cap visually at -88 or exact: selector $0.016 vs $0.351 = -95.4% -> use w/o deleg. total $0.104 vs $0.600 = -82.7%)
+\addplot[fill=TealAccent!80, draw=TealAccent!90!black] coordinates {
+  (ReAct, -73.9) (Reflexion, -74.1) (T3A, -66.0) (AutoDroid, -78.4) (FastAgent, -68.6) (ScopeAct*, -82.7)
+};
+\addlegendentry{Per-Decision / Selector}
+
+% All-attempted task cost change (%)
+% ReAct: -50.9%; Reflexion: -32.6%; T3A: -17.1%; AutoDroid: -68.8%; FastAgent: -43.0%; ScopeAct* (vs Minitap $0.542): -80.8%
+\addplot[fill=SlateBlue!80, draw=NavyBlue] coordinates {
+  (ReAct, -50.9) (Reflexion, -32.6) (T3A, -17.1) (AutoDroid, -68.8) (FastAgent, -43.0) (ScopeAct*, -80.8)
+};
+\addlegendentry{All-Attempted Task}
+
+% Cost per delivered success change (%)
+% ReAct: (3.96-7.93)/7.93 = -50.1%; Reflexion: (6.18-9.00)/9.00 = -31.3%; T3A: (73.97-68.70)/68.70 = +7.7%;
+% AutoDroid: (9.93-27.93)/27.93 = -64.4%; FastAgent: (19.62-21.96)/21.96 = -10.7%;
+% ScopeAct* ($0.104/0.963 = $0.108 vs Minitap $0.542/0.928 = $0.584 -> -81.5%)
+\addplot[fill=CrimsonAccent!80, draw=CrimsonAccent!90!black] coordinates {
+  (ReAct, -50.1) (Reflexion, -31.3) (T3A, +7.7) (AutoDroid, -64.4) (FastAgent, -10.7) (ScopeAct*, -81.5)
+};
+\addlegendentry{Per Delivered Success}
+
+\node[font=\sffamily\tiny, text=CrimsonAccent, anchor=south] at (axis cs:T3A, 8.2) {\textbf{+7.7\%}};
+\node[font=\sffamily\tiny, text=NavyBlue, anchor=north, align=center] at (axis cs:ScopeAct*, -82.5) {\textbf{$-$81.5\%}\\SR: 96.3\%};
+\end{axis}
+
+% ==================== PANEL (b): Self-Audit Distortions (Li 2026) ====================
+\begin{axis}[
+  name=ef2,
+  at={(10.35cm,0)},
+  width=7.45cm, height=4.75cm,
+  xbar=1.5pt,
+  bar width=5.5pt,
+  xlabel={Metric Value (\%)},
+  xlabel style={font=\sffamily\scriptsize, yshift=2pt},
+  tick label style={font=\sffamily\tiny},
+  title={\textbf{(b) Deployment Accounting Self-Audit \cite{li2026fastmodels}}},
+  title style={font=\sffamily\scriptsize, text=NavyBlue, yshift=-2pt},
+  symbolic y coords={Chan.FPR,HeldOutFNR,RAGQual,SafeSave},
+  ytick={Chan.FPR,HeldOutFNR,RAGQual,SafeSave},
+  yticklabels={Tool Inj.\ FPR\\(Transp.\ vs.\ Native),Held-Out FNR\\(5\% Target),RAG Quality\\(Gate vs.\ E2E),Safety Pre-Screen\\Net Cost Saving},
+  yticklabel style={font=\sffamily\tiny, align=right},
+  xmin=0, xmax=118,
+  xmajorgrids=true,
+  grid style={draw=RuleGray!60, dashed, line width=0.35pt},
+  legend style={font=\sffamily\tiny, at={(0.98,0.04)}, anchor=south east, draw=RuleGray, fill=white, fill opacity=0.92, inner sep=2pt, row sep=-1pt},
+  nodes near coords,
+  nodes near coords style={font=\sffamily\tiny, xshift=1pt},
+  every node near coord/.append style={anchor=west}
+]
+% Naive / Pre-Audit Reported Value
+\addplot[fill=AmberAccent!80, draw=AmberAccent!90!black] coordinates {
+  (23.9,SafeSave) (57.7,RAGQual) (5.0,HeldOutFNR) (25.0,Chan.FPR)
+};
+\addlegendentry{Naive / Pre-Audit}
+
+% Audited / Corrected Value
+\addplot[fill=NavyBlue!85, draw=NavyBlue] coordinates {
+  (4.3,SafeSave) (97.9,RAGQual) (16.7,HeldOutFNR) (0.0,Chan.FPR)
+};
+\addlegendentry{Audited / Corrected}
+\end{axis}
+
+\end{tikzpicture}
+\caption{Why decision-level savings require complete end-to-end accounting. \textbf{(a)} Across five drop-in agent workflows \cite{ling2026fasterdecisions} (ReAct/Reflexion on ALFWorld; T3A/AutoDroid/FastAgent on AndroidWorld), 66--78\% per-decision cost cuts are eroded by auxiliary LLM spend (49--82\% of cost) and failure tails (35--95\% of spend), increasing cost per delivered success by +7.7\% in T3A; by contrast, ScopeAct* \cite{zhang2026scopeact} (compared against Minitap on AndroidWorld Extended, with per-decision bar showing total reduction vs.\ no-delegation Sol) preserves $>$80\% savings at 96.3\% success via scoped delegation and program control. \textbf{(b)} Four deployment accounting errors quantified in the self-audit of Li~\cite{li2026fastmodels}: omitting pre-screen tokens inflates net savings 5.6$\times$ (23.9\% vs.\ 4.3\%); mislabeling gate accuracy understates end-to-end RAG retention (57.7\% vs.\ 97.9\%); in-sample thresholds miss a 5\% FNR target by up to 16.7\% held-out; and transplanted user-style queries create a spurious 25\% tool-channel FPR that vanishes (0.0\%) on channel-native documents.}
+\label{fig:efficiency_transfer}
+\end{figure*}

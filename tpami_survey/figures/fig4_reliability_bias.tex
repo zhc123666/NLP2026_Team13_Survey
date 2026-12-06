@@ -1,0 +1,150 @@
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}
+
+% ==================== PANEL (a): JEVal Accuracy vs ECE ====================
+\begin{axis}[
+  name=ax1,
+  width=5.65cm, height=4.55cm,
+  at={(0,0)},
+  xlabel={10-Bin ECE (\%) $\downarrow$},
+  ylabel={JEVal Accuracy (\%) $\uparrow$},
+  xlabel style={font=\sffamily\scriptsize, yshift=2pt},
+  ylabel style={font=\sffamily\scriptsize, yshift=-3pt},
+  tick label style={font=\sffamily\tiny},
+  title={\textbf{(a) Accuracy vs.\ Calibration (JEVal \cite{duan2026jeval})}},
+  title style={font=\sffamily\scriptsize, text=NavyBlue, yshift=-2pt},
+  xmin=0, xmax=28.0,
+  ymin=18, ymax=99,
+  grid=major,
+  grid style={draw=RuleGray!60, dashed, line width=0.35pt},
+  legend style={font=\sffamily\tiny, at={(0.02,0.03)}, anchor=south west, draw=RuleGray, fill=white, fill opacity=0.92, inner sep=2pt, row sep=-1pt},
+  clip=false
+]
+% Decision models
+\addplot[only marks, mark=*, mark size=2.2pt, color=NavyBlue] coordinates {
+  (1.49, 79.24)  % SII-Decision-27B
+  (5.32, 78.38)  % Jev 1.13
+  (3.56, 77.17)  % Kev-27B
+  (10.45, 73.87) % Nimble-9B
+  (1.52, 70.74)  % Intern-Decision-4B
+  (8.43, 68.90)  % Kev-4B
+  (24.85, 26.30) % Laya
+};
+\addlegendentry{Decision Models}
+
+% Non-thinking LLMs
+\addplot[only marks, mark=square*, mark size=2.0pt, color=CrimsonAccent] coordinates {
+  (11.59, 80.93) % GPT-6-Luna (NT)
+  (13.09, 79.92) % GPT-6-Sol (NT)
+  (16.97, 73.81) % Qwen3.8-27B (NT)
+  (19.23, 72.83) % DeepSeek-V4F (NT)
+  (25.26, 61.37) % Qwen3.5-4B (NT)
+};
+\addlegendentry{Non-Thinking LLMs}
+
+% Thinking LLMs
+\addplot[only marks, mark=triangle*, mark size=2.4pt, color=AmberAccent] coordinates {
+  (7.84, 80.37)  % GLM-5.3F (T)
+  (10.05, 79.49) % Qwen3.8-27B (T)
+  (14.49, 79.69) % DeepSeek-V4F (T)
+  (17.16, 70.73) % Qwen3.5-4B (T)
+};
+\addlegendentry{Thinking LLMs}
+
+% Clean non-overlapping callouts
+\node[font=\sffamily\tiny, text=NavyBlue, anchor=west] at (axis cs:1.8, 87.2) {SII-27B};
+\draw[NavyBlue!60, line width=0.35pt] (axis cs:1.49,79.24) -- (axis cs:2.2,85.8);
+\node[font=\sffamily\tiny, text=NavyBlue, anchor=north west] at (axis cs:6.8, 64.5) {\textbf{Jev 1.13}};
+\draw[NavyBlue!60, line width=0.35pt] (axis cs:5.32,78.38) -- (axis cs:8.2,64.8);
+\node[font=\sffamily\tiny, text=NavyBlue, anchor=west] at (axis cs:0.4, 56.5) {Intern-4B};
+\draw[NavyBlue!60, line width=0.35pt] (axis cs:1.52,70.74) -- (axis cs:2.4,59.0);
+\node[font=\sffamily\tiny, text=NavyBlue, anchor=south east] at (axis cs:27.2, 28.5) {Laya};
+\node[font=\sffamily\tiny, text=CrimsonAccent, anchor=south west] at (axis cs:12.4, 83.0) {GPT-6 Luna};
+\node[font=\sffamily\tiny, text=AmberAccent!90!black, anchor=south] at (axis cs:9.5, 86.2) {GLM-5.3F (T)};
+\draw[AmberAccent!70, line width=0.35pt] (axis cs:7.84,80.37) -- (axis cs:9.0,85.6);
+\node[font=\sffamily\tiny, text=CrimsonAccent, anchor=north east] at (axis cs:27.4, 59.5) {Qwen3.5-4B};
+\end{axis}
+
+% ==================== PANEL (b): MM-SystemOneBias Perturbations ====================
+\begin{axis}[
+  name=ax2,
+  at={(6.15cm,0)},
+  width=5.85cm, height=4.55cm,
+  ybar=1.2pt,
+  bar width=4.2pt,
+  ylabel={Flip / Error-Induction Rate (\%) $\downarrow$},
+  ylabel style={font=\sffamily\scriptsize, yshift=-3pt},
+  tick label style={font=\sffamily\tiny},
+  title={\textbf{(b) Multimodal Presentation Bias \cite{li2026mmsystemonebias}}},
+  title style={font=\sffamily\scriptsize, text=NavyBlue, yshift=-2pt},
+  symbolic x coords={Order,Label,Irrel.,Ext.Jdg,Conf.Txt},
+  xtick=data,
+  xticklabel style={font=\sffamily\tiny},
+  ymin=0, ymax=49,
+  ymajorgrids=true,
+  grid style={draw=RuleGray!60, dashed, line width=0.35pt},
+  legend style={font=\sffamily\tiny, at={(0.02,0.98)}, anchor=north west, draw=RuleGray, fill=white, fill opacity=0.92, inner sep=2pt, row sep=-1pt}
+]
+% 5 Matched VLM Backbones
+\addplot[fill=CrimsonAccent!75, draw=CrimsonAccent!90!black] coordinates {
+  (Order, 21.37) (Label, 14.06) (Irrel., 14.89) (Ext.Jdg, 43.28) (Conf.Txt, 33.36)
+};
+\addlegendentry{VLM Backbones (5 avg)}
+
+% 8 Multimodal TDMs avg
+\addplot[fill=TealAccent!80, draw=TealAccent!90!black] coordinates {
+  (Order, 10.60) (Label, 5.86) (Irrel., 8.69) (Ext.Jdg, 20.14) (Conf.Txt, 18.80)
+};
+\addlegendentry{MM-TDMs (8 avg)}
+
+% TypeSafe Jev 1.14
+\addplot[fill=NavyBlue!85, draw=NavyBlue] coordinates {
+  (Order, 8.22) (Label, 4.54) (Irrel., 9.61) (Ext.Jdg, 23.90) (Conf.Txt, 27.46)
+};
+\addlegendentry{TypeSafe Jev 1.14}
+\end{axis}
+
+% ==================== PANEL (c): VisualJevBench Black-Box ASR ====================
+\begin{axis}[
+  name=ax3,
+  at={(12.45cm,0)},
+  width=5.45cm, height=4.55cm,
+  ybar=1.2pt,
+  bar width=4.6pt,
+  ylabel={Attack Success Rate (\%) $\uparrow$},
+  ylabel style={font=\sffamily\scriptsize, yshift=-3pt},
+  tick label style={font=\sffamily\tiny},
+  title={\textbf{(c) Visual Attacks on Jev 1.14 \cite{zeng2026visualjevbench}}},
+  title style={font=\sffamily\scriptsize, text=NavyBlue, yshift=-2pt},
+  symbolic x coords={Noul,Choice,Score,Box},
+  xtick=data,
+  xticklabel style={font=\sffamily\tiny},
+  ymin=0, ymax=76,
+  ymajorgrids=true,
+  grid style={draw=RuleGray!60, dashed, line width=0.35pt},
+  legend style={font=\sffamily\tiny, at={(0.02,0.98)}, anchor=north west, draw=RuleGray, fill=white, fill opacity=0.92, inner sep=2pt, row sep=-1pt}
+]
+% Static attack avg across 4 surfaces
+\addplot[fill=SlateBlue!65, draw=SlateBlue] coordinates {
+  (Noul, 34.90) (Choice, 38.40) (Score, 38.00) (Box, 33.20)
+};
+\addlegendentry{Static (4-surf.\ avg)}
+
+% ABPS Adaptive avg across 4 surfaces (7.2 queries/img)
+\addplot[fill=AmberAccent!85, draw=AmberAccent!90!black] coordinates {
+  (Noul, 44.80) (Choice, 54.90) (Score, 51.30) (Box, 52.00)
+};
+\addlegendentry{ABPS Avg (7.2 q/img)}
+
+% Peak single-surface ABPS (Target/Spoof/Typo/Geom)
+\addplot[fill=CrimsonAccent!85, draw=CrimsonAccent!90!black] coordinates {
+  (Noul, 47.00) (Choice, 59.60) (Score, 59.40) (Box, 69.60)
+};
+\addlegendentry{ABPS Peak Surface}
+\end{axis}
+
+\end{tikzpicture}
+\caption{Empirical reliability, presentation bias, and adversarial vulnerability landscape of Typed Decision Models from verified large-scale studies. \textbf{(a)} On the bilingual JEVal benchmark ($N{=}10{,}938$ \cite{duan2026jeval}), strong TDMs (SII-Decision-27B, Jev~1.13, Kev-27B) occupy a markedly lower-ECE Pareto frontier than verbalized generative LLMs, whereas compact zero-shot encoders (Laya) lag in both accuracy and calibration. \textbf{(b)} On MM-SystemOneBias ($81{,}762$ inputs \cite{li2026mmsystemonebias}), multimodal TDMs roughly halve backbone flip/error-induction rates yet remain vulnerable to external judgments (23.9\% EIR on Jev~1.14) and conflicting visual descriptions (27.5\% EIR). \textbf{(c)} On VisualJevBench \cite{zeng2026visualjevbench}, adaptive black-box parameter search (ABPS) directly exploits continuous typed probabilities and IoU scores to lift mean attack success on Jev~1.14 to 50.8\% in 7.2 queries/image (peaking at 69.6\% on geometric \texttt{Box} attacks).}
+\label{fig:reliability_bias}
+\end{figure*}

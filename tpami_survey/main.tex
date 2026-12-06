@@ -1,0 +1,172 @@
+\documentclass[10pt,journal,compsoc,twoside]{IEEEtran}
+
+% *** CITATION PACKAGE (IEEE Computer Society strictly requires nocompress) ***
+\ifCLASSOPTIONcompsoc
+  \usepackage[nocompress]{cite}
+\else
+  \usepackage{cite}
+\fi
+
+% *** MATH, TABLES, GRAPHICS & TYPOGRAPHY ***
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\interdisplaylinepenalty=2500
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{threeparttable}
+\usepackage{pifont}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{url}
+\usepackage{enumitem}
+
+% *** VECTOR DRAWING (TikZ & PGFPlots) ***
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,calc,backgrounds,matrix}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% *** HYPERREF & ARCHIVAL PDF METADATA ***
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue,breaklinks=true]{hyperref}
+\hypersetup{
+  pdftitle={Typed Decision Models for Language-Driven Agents: A Jev-Centered Survey of Methods, Applications, and Capability Boundaries},
+  pdfauthor={Kewen Qiu, Haochuan Zhou, Ziheng Ouyang, Dicheng Liu, and Jiadong Hou},
+  pdfsubject={IEEE Transactions on Pattern Analysis and Machine Intelligence --- Survey Manuscript},
+  pdfkeywords={Embodied agents, graphical user interface automation, Jev, language-driven agents, probability calibration, reinforcement learning for calibrated decisions, selective prediction, System One models, typed decision models}
+}
+
+% *** UNIFIED IEEE TPAMI ACADEMIC COLOR PALETTE ***
+\definecolor{NavyBlue}{HTML}{1B365D}
+\definecolor{SlateBlue}{HTML}{3B6998}
+\definecolor{TealAccent}{HTML}{2A8C82}
+\definecolor{AmberAccent}{HTML}{C97A10}
+\definecolor{CrimsonAccent}{HTML}{A62639}
+\definecolor{CoolGray}{HTML}{5C6B7A}
+\definecolor{LightNavy}{HTML}{EBF0F7}
+\definecolor{LightTeal}{HTML}{E6F4F2}
+\definecolor{LightAmber}{HTML}{FDF3E3}
+\definecolor{LightCrimson}{HTML}{FBEAEA}
+\definecolor{LightGray}{HTML}{F4F6F8}
+\definecolor{RowStripe}{HTML}{F7F9FC}
+\definecolor{RuleGray}{HTML}{CBD5E1}
+
+% *** CONVENIENCE MACROS (Clean IEEE Typography) ***
+\newcommand{\cmark}{\textcolor{TealAccent}{\ding{51}}}
+\newcommand{\xmark}{\textcolor{CrimsonAccent}{\ding{55}}}
+\newcommand{\pmark}{\textcolor{AmberAccent}{\textbf{$\triangle$}}}
+\newcommand{\jev}{Jev}
+\newcommand{\tdm}{TDM}
+\newcommand{\tdms}{TDMs}
+\newcommand{\rlcd}{RLCD}
+\newcommand{\pp}{\,\text{pp}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% Compact body lists without disrupting IEEEcompsocitemizethanks
+\setlist[itemize]{leftmargin=1.3em,topsep=2pt,itemsep=1.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.5em,topsep=2pt,itemsep=1.5pt,parsep=0pt}
+
+% Hyphenation hints
+\hyphenation{op-tical net-works semi-conduc-tor au-to-re-gres-sive cal-i-bra-tion per-mu-ta-tion}
+
+\begin{document}
+
+% ============================================================================
+% TITLE AND AUTHORS (IEEE TPAMI / Computer Society Format)
+% ============================================================================
+\title{Typed Decision Models for Language-Driven\\
+Agents: A Jev-Centered Survey of Methods,\\
+Applications, and Capability Boundaries}
+
+\author{Kewen~Qiu,
+        Haochuan~Zhou,
+        Ziheng~Ouyang,
+        Dicheng~Liu,
+        and~Jiadong~Hou%
+\IEEEcompsocitemizethanks{%
+\IEEEcompsocthanksitem K.~Qiu, H.~Zhou, Z.~Ouyang, D.~Liu, and J.~Hou are with Team~13, Natural Language Processing Research Project (Track~A: Survey), 2026. All authors contributed to literature review, evidence cross-verification, and manuscript preparation; individual thematic responsibilities are detailed in the author biographies.%
+\IEEEcompsocthanksitem Source repository and companion evidence records: \url{https://github.com/zhc123666/NLP2026_Team13_Survey}.\protect\vspace{4pt}}%
+\thanks{Manuscript prepared December 2026. Preprint literature cut-off: December 6, 2026.}}
+
+% Alternating Two-Sided IEEE TPAMI Running Headers
+\markboth{IEEE TRANSACTIONS ON PATTERN ANALYSIS AND MACHINE INTELLIGENCE, SURVEY MANUSCRIPT, DECEMBER~2026}%
+{Qiu \MakeLowercase{\textit{et al.}}: Typed Decision Models for Language-Driven Agents: A Jev-Centered Survey}
+
+% ============================================================================
+% ABSTRACT (<=200 words, plain text per IEEE TPAMI rules) AND ALPHABETICAL INDEX TERMS
+% ============================================================================
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+Language-driven agents repeatedly select among bounded candidates---widgets, tool schemas, robot skills, memory edges, and safety gates---yet autoregressive large language models (LLMs) emit free-form prose requiring fragile parsing. TypeSafe AI's September 2026 release of Jev catalyzed Typed Decision Models (TDMs), or System One models, which map unstructured or multimodal state and caller-defined typed questions (Choice, Score, Noul, and Box) directly into normalized probability distributions without generating text. Because commercial TDMs remain architecturally undisclosed while dozens of preprints, open-weight reproductions, and Decisions APIs appeared within eleven weeks, mechanistic effects are often confounded with deployment gains. This survey synthesizes 39 late-2026 arXiv studies, five system specifications, and over 60 foundational works across four methodological axes---readout, learning signals, uncertainty control, and inference organization---and three application domains: embodied control, computer use, and agentic control planes. Controlled evidence establishes three findings: typed readouts confer no independent accuracy gain over matched label-probability baselines, whereas backbone scale, structural invariance, proper scoring, and state caching govern performance; single-pass TDMs excel at semantic evaluation but require external simulators, program guards, or sparse planners for multi-step lookahead; and 66--82\% per-decision savings often fail to lower cost per delivered success while exposing calibration-shift and black-box attack surfaces. We conclude with a canonical delegation algorithm, a 16-item audit checklist, and five open problems.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Embodied agents, graphical user interface automation, Jev, language-driven agents, probability calibration, reinforcement learning for calibrated decisions, selective prediction, System One models, typed decision models.
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+% ============================================================================
+% SECTIONS
+% ============================================================================
+\input{sections/sec1_intro}
+\input{sections/sec2_foundations}
+\input{sections/sec3_modeling}
+\input{sections/sec4_embodied}
+\input{sections/sec5_gui}
+\input{sections/sec6_domains}
+\input{sections/sec7_reliability}
+\input{sections/sec8_cost_synthesis}
+\input{sections/sec9_open_conclusion}
+
+% ============================================================================
+% ACKNOWLEDGMENTS
+% ============================================================================
+\ifCLASSOPTIONcompsoc
+  \section*{Acknowledgments}
+\else
+  \section*{Acknowledgment}
+\fi
+The authors thank the instructors and peers of the 2026 Natural Language Processing course for constructive feedback on the initial Track~A survey proposal and evidence-audit protocol, and acknowledge the open-source research community for releasing reproducible evaluation harnesses and raw prediction logs that enabled cross-study verification.
+
+% ============================================================================
+% REFERENCES (Official IEEEtran BibTeX Style)
+% ============================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+% ============================================================================
+% AUTHOR BIOGRAPHIES (IEEE Computer Society Format)
+% ============================================================================
+\begin{IEEEbiographynophoto}{Kewen Qiu}
+is a member of Team~13 for the 2026 Natural Language Processing Research Project (Track~A: Survey). His research contributions to this survey focus on theoretical foundations, scope formalization, the intellectual lineage connecting discriminative classification, candidate ranking, and language-driven action selection, as well as terminology and taxonomy design.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Haochuan Zhou}
+is a member of Team~13 for the 2026 Natural Language Processing Research Project (Track~A: Survey). His research contributions center on Jev and open-weight typed decision architectures, controlled attribution of decision readouts, training signals (including RLCD, $\text{RLCD}^2$, and direct proper scoring), shared-context computation, and distinguishing documented from undisclosed mechanisms.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Ziheng Ouyang}
+is a member of Team~13 for the 2026 Natural Language Processing Research Project (Track~A: Survey). His research contributions address embodied interaction and robotic applications of typed decision models, including skill selection, state representations, consequence simulation versus semantic evaluation boundaries, vision-language navigation, and closed-loop failure analysis.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Dicheng Liu}
+is a member of Team~13 for the 2026 Natural Language Processing Research Project (Track~A: Survey). His research contributions cover computer use and graphical user interface (GUI) agents, analyzing accessibility-tree versus screenshot state representations, candidate action construction, coordinate-level visual grounding, and planning--execution delegation architectures.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Jiadong Hou}
+is a member of Team~13 for the 2026 Natural Language Processing Research Project (Track~A: Survey). His research contributions focus on probability calibration, selective prediction and escalation control, adversarial and presentation robustness, complete trajectory-level cost accounting, and cross-application synthesis and evaluation standards.
+\end{IEEEbiographynophoto}
+
+\vfill
+
+\end{document}

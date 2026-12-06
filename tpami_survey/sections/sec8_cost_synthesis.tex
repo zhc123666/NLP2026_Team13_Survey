@@ -1,0 +1,134 @@
+\section{Complete Cost Accounting and Cross-Application Synthesis (RQ3---Part~2)}
+\label{sec:cost_synthesis}
+
+The headline commercial appeal of \tdms{} rests on dramatic per-call economics: \$0.042/M input tokens and \$0 output tokens in Jev (150--450\,ms median latency, 26--455$\times$ cheaper per call than frontier LLMs~\cite{tang2026audit,deusser2026jevbenchmark,li2026jevjudge}), or 15--40\,ms locally on open encoders~\cite{li2026fastmodels,wang2026chinesejev}. Yet a central finding of our survey---directly answering the efficiency half of \textbf{RQ3}---is that \emph{per-decision efficiency frequently fails to translate into end-to-end task efficiency} unless every upstream, auxiliary, and failure-tail cost is accounted for.
+
+\subsection{Complete Trajectory-Level Cost and Latency Accounting}
+\label{sec:cost_accounting}
+
+For an agent executing a distribution of tasks $\mathcal{T}$ with empirical task success rate $\mathrm{SR} \in (0,1]$, the complete per-attempted-task resource expenditure (monetary cost or wall-clock latency) decomposes across six additive terms:
+\begin{equation}
+  C_{\text{all}} \;=\; C_{\text{perc}} + C_{\text{cand}} + C_{\text{tdm}} + C_{\text{aux}} + C_{\text{esc}} + C_{\text{env/retry}},
+  \label{eq:cost_decomp}
+\end{equation}
+covering multimodal perception/compression ($C_{\text{perc}}$, e.g., BLIP+RAM or OCR), deterministic or learned candidate construction ($C_{\text{cand}}$, e.g., waypoint predictors, AXTree serialization, or simulator lookahead), \tdm{} pre-screen/selection calls ($C_{\text{tdm}}$), auxiliary generative LLM calls for planning, reflection, or free-text payloads ($C_{\text{aux}}$), confidence-gated fallback escalations ($C_{\text{esc}}$), and non-model environment execution plus failed-trajectory retries ($C_{\text{env/retry}}$). Crucially, evaluating only successful trajectories $C_{\text{succ}}$ hides failure waste whenever failure rates rise; the decision-relevant deployment metric is \emph{expected cost (or time) per delivered task success}~\cite{ling2026fasterdecisions}:
+\begin{equation}
+  C_{\text{eff}} \;=\; \frac{\mathbb{E}[C_{\text{all}}]}{\mathrm{SR}} \;=\; C_{\text{succ}} \;+\; \frac{1 - \mathrm{SR}}{\mathrm{SR}}\, C_{\text{fail}}.
+  \label{eq:cost_per_success}
+\end{equation}
+
+\input{figures/fig5_efficiency_transfer}
+
+Empirical audits across late-2026 studies demonstrate four concrete failure modes of naive cost accounting (Fig.~\ref{fig:efficiency_transfer} and Table~\ref{tab:cost_synthesis}):
+\begin{enumerate}
+  \item \textbf{Failure-Tail Amplification:} In Ling \emph{et~al.}~\cite{ling2026fasterdecisions}, Jev reduces per-decision cost by 66.0--78.4\% across all five agent families, yet failure-run cost share explodes from 3.5\% to \textbf{53.3\%} in Reflexion (just 2.0\% failed tasks absorb over half of total spend), from 55.0\% to \textbf{71.2\%} in T3A, and from 56.0\% to \textbf{82.7\%} in FastAgent. Combined with lower success rates, cost per delivered success $C_{\text{eff}}$ actually \textbf{increases by +7.7\%} in T3A (\$68.70 $\to$ \$73.97\,mUSD), while time per delivered success worsens significantly in both T3A (370.6 $\to$ 430.2\,s) and FastAgent (239.4 $\to$ 377.8\,s).
+  \item \textbf{Auxiliary LLM and Environment Dominance:} In T3A-Jev, auxiliary LLM calls consume \textbf{81.9\%} of total inference spend (and 48.9--60.3\% in ReAct/Reflexion)~\cite{ling2026fasterdecisions}; in AutoDroid-Jev, non-model Android emulator overhead consumes 213.4 of 246.3\,s (86.6\%); in AgenticJevNav~\cite{zhang2026agenticjevnav}, Jev consumes 0.19\% of runtime while primary MLLM waiting consumes \textbf{79.40\%}; and in \emph{Code Owns the Simulation}~\cite{yang2026codeowns}, forked C-engine lookahead takes $\sim$3\,s/decision versus 0.4\,s for Jev.
+  \item \textbf{Omitted Pre-Screen Overhead Against Cheap Batched LLMs:} In Jiawei~Li's self-audit~\cite{li2026fastmodels}, omitting Jev's own pre-screen token cost inflated claimed two-tier safety-review savings from \textbf{4.3\%} to \textbf{23.9\%} (a 5.6$\times$ distortion), because Jev's pre-screen alone cost $\sim$20\% of a batched cheap LLM call (\texttt{DeepSeek-V4.1-Flash}); at $\tau{=}0.05$, adding the ``cheap'' Jev gate made the pipeline \textbf{4.7\% more expensive} than calling the LLM directly.
+  \item \textbf{Tail-Latency Inversion:} Even when median latency drops, local \tdm{} errors can trigger extra turns and timeouts: on $\tau$-bench~\cite{yao2025taubench,duan2026jeval}, integrating Jev cuts median episode latency from 267.1\,s to 160.6\,s while \emph{worsening} P95 latency from 695.5\,s to \textbf{816.0\,s} (1,147.7\,s on Airline) alongside an $-11.5\pp{}$ pass-rate loss.
+\end{enumerate}
+
+By contrast, ScopeAct~\cite{zhang2026scopeact} demonstrates what is required for \emph{positive efficiency transfer}: when sparse VLM planning, deterministic candidate construction, text bindings, and program control simultaneously \emph{raise} task success (to 96.3\%) and \emph{minimize} both failure tails and VLM calls (5.3/task), end-to-end cost per delivered success falls by \textbf{81.5\%} (\$0.584 $\to$ \$0.108 vs.\ Minitap) and wall-clock time drops 2.3$\times$ (230 $\to$ 98\,s).
+
+\begin{table*}[!t]
+\centering
+\caption{Cross-Application Cost, Latency, and Efficiency-Transfer Accounting Across TDM Deployments (RQ3)}
+\label{tab:cost_synthesis}
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}L{2.15cm}L{2.00cm}L{2.00cm}L{2.05cm}L{2.00cm}L{2.25cm}L{4.25cm}@{}}
+\toprule
+\textbf{System / Study} & \textbf{Setting} & \textbf{Per-Decision Cost \& Lat.} & \textbf{All-Attempted Cost \& Lat.} & \textbf{Own-Success Cost \& Lat.} & \textbf{Per Delivered Success ($C_{\text{eff}}$)} & \textbf{Dominant Bottleneck \& Accounting Verdict} \\
+\midrule
+\rowcolor{RowStripe}
+\textbf{ReAct-Jev} \cite{ling2026fasterdecisions} & ALFWorld (134$\times$3) & 122\,$\mu$USD ($-73.9\%$); 1.08\,s & 3.80\,mUSD ($-50.9\%$); 37.3\,s & 2.59\,mUSD; 28.4\,s & \textbf{3.96\,mUSD} ($-50.1\%$); \textbf{38.9\,s} & \cmark{} Positive transfer (SR 96.0\%); aux LLM = 48.9\% spend, fail share = 34.6\% \\
+\textbf{Reflexion-Jev} \cite{ling2026fasterdecisions} & ALFWorld (134$\times$3) & 124\,$\mu$USD ($-74.1\%$); 1.04\,s & 6.05\,mUSD ($-32.6\%$); 61.9\,s & 2.88\,mUSD; 36.6\,s & 6.18\,mUSD ($-31.3\%$, n.s.); 63.2\,s & \pmark{} Partial transfer; \textbf{2\% fails consume 53.3\%} of spend; aux = 60.3\% \\
+\rowcolor{RowStripe}
+\textbf{T3A-Jev} \cite{ling2026fasterdecisions} & AndroidWorld (116$\times$3) & 480\,$\mu$USD ($-66.0\%$); 1.34\,s & 32.73\,mUSD ($-17.1\%$); 190.4\,s & 21.50\,mUSD; 136.2\,s & \textbf{73.97\,mUSD (+7.7\%)}; \textbf{430.2\,s (+16\%)} & \xmark{} Negative transfer (SR $-13.2\pp$); \textbf{aux LLM = 81.9\%} spend; fail = 71.2\% \\
+\textbf{FastAgent-Jev} \cite{ling2026fasterdecisions} & AndroidWorld (116$\times$3) & 346\,$\mu$USD ($-68.6\%$); 1.41\,s & 6.26\,mUSD ($-43.0\%$); 120.5\,s & 3.39\,mUSD; 86.2\,s & 19.62\,mUSD ($-10.7\%$, n.s.); \textbf{377.8\,s (+58\%)} & \xmark{} Negative time transfer (SR $-18.1\pp$); +44.1\% extra steps; fail = 82.7\% \\
+\rowcolor{RowStripe}
+\textbf{ScopeAct} \cite{zhang2026scopeact} & AndroidWorld Ext.\ (348) & Selector \$0.016 / 14.5\,s total & \textbf{\$0.104} ($-80.8\%$); \textbf{98\,s} ($-57\%$) & N/R separately & \textbf{\$0.108} ($-81.5\%$ vs.\ Minitap); \textbf{101.8\,s} & \cmark{} Strong transfer (SR \textbf{96.3\%}); sparse VLM (5.3 calls) + Builder + Guards \\
+\textbf{NavJev} \cite{sheng2026navjev} & R2R-CE (100 eps) & 0.53\,s Jev / 0.65\,s step & \$0.0006/ep; \textbf{6.03\,s/ep} & N/R separately & \$0.0022/succ; 22.3\,s/succ & \pmark{} Ultra-fast (4.46\,GiB GPU, \$0.06/100 eps), but low SR (27\%) vs.\ MLLMs (50\%) \\
+\rowcolor{RowStripe}
+\textbf{AgenticJevNav} \cite{zhang2026agenticjevnav} & 3D Object Search (60) & Jev = 0.19\% total runtime & API \$ N/R & \textbf{140.6\,s} (succ.\ only) & N/R (fails hit 300\,s cap) & \pmark{} High SR (+21.7\pp{} $\to$ 73.3\%), but MLLM wait = \textbf{79.4\%} runtime \\
+\textbf{REFLEX} \cite{wu2026reflex} & Reflex-Sim / $\tau^2$-bench & 72.7\% strong-call cut & \$0.0076 (Sim) / \$0.057 ($\tau^2$) & N/R separately & \textbf{\$0.0080} (Sim, $-53\%$); \$0.067 ($\tau^2$, $>$\$0.045 B3) & \cmark{} Wins on Reflex-Sim (95\% SR); \xmark{} dominated by cheap Flash$\to$Max on $\tau^2$ \\
+\rowcolor{RowStripe}
+\textbf{JEV-as-a-Judge} \cite{li2026jevjudge} & RB+JB (1,610) / Prosp.\ (570) & \$0.044/1k; 0.15\,s (vs.\ 1.89\,s) & 41.4\% / 75.5\% of GPT-6 fee & N/A (single-step) & Matches GPT-6 (93.4\% / 90.2\%) & \cmark{} Strong savings on readable panels; shrinks to 9\% on hard JB-Claude \\
+\textbf{Safety Pre-Screen} \cite{li2026fastmodels} & Track~S (540 cases) & \$32/M dec.; 83--325\,ms & \textbf{95.7\%} ($\tau{=}0.1$) / \textbf{104.7\%} ($\tau{=}0.05$) of LLM & N/A (single-step) & Net saving \textbf{4.3\%} (audited vs.\ 23.9\% naive) & \xmark{} Pre-screen token cost absorbs savings against cheap batched LLMs \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\scriptsize
+\item \textit{Note:} N/R = not separately reported in source paper; n.s. = confidence interval includes zero. All figures are verbatim or algebraically exact ratios ($\mathbb{E}[C_{\text{all}}]/\mathrm{SR}$) of primary reported values.
+\end{tablenotes}
+\end{threeparttable}
+\end{table*}
+
+\subsection{Cross-Application Synthesis: Five Structural Laws and Reference Control Loop}
+\label{sec:five_laws}
+
+Synthesizing all 39 late-2026 studies across embodied robotics, GUI automation, memory, harnesses, judges, and multimodal benchmarks yields five unifying structural laws, operationalized jointly in the canonical reference control loop of Fig.~\ref{fig:algorithm}:
+\begin{enumerate}
+  \item \textbf{Law~1 (Observability and the Simulation--Evaluation Boundary):} Single-pass \tdms{} excel whenever the decision depends on evidence \emph{explicitly observable} in the input state (CRT 99\%, aligned ALFWorld 93--99\%, BFCL tool matching 99.5\%, RewardBench 92.5\%, multimodal charts), and collapse whenever a single call must perform unstated multi-step simulation, lookahead, arithmetic, or code/logic derivation (misleading games 33\%, unassisted ALFWorld 31--35\%, visual editing 0\%, logic judging $-27.6\pp$). External code, physics/C-engine lookahead, or adaptive deliberation (AutoThink) is required to cross this boundary.
+  \item \textbf{Law~2 (Candidate-Space and Scaffolding Determinism):} A \tdm{} cannot select an action omitted from $\mathcal{A}_t$ nor natively recover from stalled execution without explicit control contracts. In mobile GUI automation, deterministic candidate construction, text bindings, \texttt{Rescue}, and \texttt{Review} separate 16.7\% standalone collapse from 96.3\% SOTA performance~\cite{zhang2026scopeact}; in desktop automation, $8\times 8$ subpatch refinement separates 40.5\% from 80.0\% grounding~\cite{dong2026guijev}; and in open-set routing, decoupled coverage gates (Jeva, 98.7\% AUROC) or companion \texttt{Noul}s are mandatory to prevent closed-world forced errors.
+  \item \textbf{Law~3 (Non-Automatic Efficiency Transfer):} A 70--80\% reduction in per-decision latency or fee transfers to task-level deployment gains \emph{only} when (a)~decision accuracy stays high enough to avoid extra retries and failure tails, (b)~auxiliary generative calls and environment waits do not dominate runtime, and (c)~pre-screen token cost is small relative to the gated downstream model.
+  \item \textbf{Law~4 (Locality of Calibration and Threshold Validity):} Calibration is never a fixed global model property---it varies sharply across primitives (\texttt{Noul} vs.\ \texttt{Choice}), task prevalence (pooled 0.047 vs.\ per-benchmark 0.168 ECE), selection policies (best-of-$N$ distortion), rendering modes (TI \texttt{CrossRender}), and API snapshot updates (\texttt{1.13.0} $\to$ \texttt{1.14.0}). Reliable gating requires separate held-out calibration splits, policy-aware recalibration, and finite-sample upper confidence bounds.
+  \item \textbf{Law~5 (The Probability-Exposure Security Paradox):} Restricting outputs to caller-defined schemas eliminates free-text hijacking and cuts native prompt-injection ASR below 2\%, yet exposing continuous probability, score, or IoU outputs converts the model into a low-query black-box optimization oracle that doubles text hijacking (100\% on near-boundary cases) and drives visual black-box ASR to 50.8\% in 7.2 queries/image~\cite{wu2026hijacking,zeng2026visualjevbench}.
+\end{enumerate}
+
+\input{figures/fig6_algorithm}
+
+\subsection{Unified 16-Item Evaluation and Reporting Checklist}
+\label{sec:checklist}
+
+Synthesizing Tang and Zheng's 14-item early audit~\cite{tang2026audit} with Jiawei~Li's deployment self-audit~\cite{li2026fastmodels} and Ling \emph{et~al.}'s efficiency-transfer metrics~\cite{ling2026fasterdecisions}, Table~\ref{tab:checklist} establishes a unified 16-item reporting checklist for future \tdm{} papers. Adhering to these standards prevents the recurring methodological failures observed across the first eleven weeks of \tdm{} research (such as omitting matched label-probability baselines [78\% non-compliant in Tang and Zheng~\cite{tang2026audit}], omitting option-name invariance [96\% non-compliant], reporting uncached-only latency [85\% non-compliant], or conflating gate accuracy with end-to-end quality).
+
+\begin{table*}[!t]
+\centering
+\caption{Unified 16-Item Evaluation and Reporting Checklist for Typed Decision Model Research}
+\label{tab:checklist}
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}L{0.75cm}L{2.45cm}L{9.35cm}L{4.45cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Category} & \textbf{Mandatory Evaluation \& Reporting Requirement} & \textbf{Early-Corpus Failure Diagnosis} \\
+\midrule
+\rowcolor{RowStripe}
+\textbf{M1} & \multirow{3}{2.45cm}{\textbf{Baselines \& Attribution (RQ1)}} & Include a matched-backbone, single-pass \textbf{label log-probability baseline} (no generated prose) before attributing accuracy gains to a typed readout. & Only 5/26 compliant (Tang \& Zheng~\cite{tang2026audit}); 0/5 showed independent readout gain. \\
+\textbf{M2} & & Compare confidence-gated \tdm{} cascades against a \textbf{cheap generative cascade} and, where labeled data exist, a \textbf{task-specific classical/encoder classifier}. & Only 1/5 (cascade) \& 7/13 (task-specific) compliant~\cite{tang2026audit}; cheap cascade won $\tau^2$~\cite{wu2026reflex}. \\
+\rowcolor{RowStripe}
+\textbf{M3} & & Pin and report exact \textbf{model snapshot ID, serving engine, quantization, and run date}; disclose any post-hoc prompt, recipe, or comparator additions. & Alias drift (\texttt{1.13}$\to$\texttt{1.14}) \& fp32/bf16 drift ($\pm 1.1$--$6.3\pp$)~\cite{weng2026ourownjev,bodner2026rulesofthumb}. \\
+\midrule
+\textbf{A1} & \multirow{3}{2.45cm}{\textbf{Task Design \& Scaffolding (RQ2)}} & Report \textbf{score spread across models} and avoid parity claims on saturated/ceiling benchmarks; disclose synthetic vs.\ real provenance \& label audit. & Ceiling tests hid $-14$--$20\pp$ gaps~\cite{tang2026audit}; label errors reversed calibration~\cite{li2026jevjudge}. \\
+\rowcolor{RowStripe}
+\textbf{A2} & & Explicitly decompose \textbf{scaffolding dependencies} (candidate builder, external simulator, auxiliary planner, rescue/review, text writer) via matched ablations. & Standalone DM = 16.7\% vs.\ 96.3\% full ScopeAct~\cite{zhang2026scopeact}; 31\% vs.\ 87\% lookahead~\cite{yang2026codeowns}. \\
+\textbf{A3} & & Measure \textbf{open-set / abstention performance} (null AUROC, false-acceptance rate) whenever candidate sets can omit the valid action. & Closed \texttt{Choice} fails 52\% on BFCL relevance with 0.778 wrong-call conf~\cite{wu2026reflex}. \\
+\midrule
+\rowcolor{RowStripe}
+\textbf{C1} & \multirow{4}{2.45cm}{\textbf{Calibration \& Certification (RQ3)}} & Report \textbf{per-benchmark and per-primitive} ECE, signed gap, Brier, NLL, and AURC/E-AURC---never solely pooled aggregate ECE. & Pooled 0.047 hid 0.168 per-bench ECE~\cite{guo2026justaskjev}; Laya $-0.214$ under-conf~\cite{nandakishore2026laya}. \\
+\textbf{C2} & & Audit \textbf{confident-error rate} ($q \ge 0.9$) by task and check \textbf{correlated blind spots} between the \tdm{} and its escalation delegate. & Delegates repeated 96--98\% of confident Jev errors~\cite{tang2026audit,lee2026jevasreward}. \\
+\rowcolor{RowStripe}
+\textbf{C3} & & Fit recalibrators and gating thresholds on \textbf{strictly separate calibration splits} using \textbf{finite-sample upper confidence bounds} (and policy-aware calibration for best-of-$N$). & In-sample thresholds hit 16.7\% vs.\ 5\% target~\cite{li2026fastmodels}; isotonic overfit~\cite{nandakishore2026laya}. \\
+\textbf{C4} & & Use \textbf{paired tests and task/class-clustered confidence intervals} (e.g., McNemar, cluster bootstrap) plus identical-repeat determinism checks. & Item-level CIs falsely reject 38--46\%~\cite{bodner2026rulesofthumb}; 12/27 lacked CIs~\cite{tang2026audit}. \\
+\midrule
+\textbf{R1} & \multirow{3}{2.45cm}{\textbf{Robustness \& Security (RQ3)}} & Measure \textbf{option-order and question-order flip rates} and \textbf{option-name invariance} (neutral vs.\ swapped labels), reporting accept-gate flips as well as argmax flips. & Only 1/27 tested name invariance~\cite{tang2026audit}; 17\% accept flips on SNLI-VE~\cite{yu2026visualjev}. \\
+\rowcolor{RowStripe}
+\textbf{R2} & & Test \textbf{channel-native inputs}, irrelevant distractors, cross-modal text conflict, and \textbf{probability drift $|\Delta p|$ on unchanged decisions}. & Transplanted queries faked 25\% tool FPR~\cite{li2026fastmodels}; 28--41\% unchanged $|\Delta p|\ge 10\%$~\cite{li2026mmsystemonebias}. \\
+\textbf{R3} & & Evaluate \textbf{adaptive black-box attacks} exploiting continuous probability/score/IoU feedback alongside benign perturbation defenses. & Static ASR understated ABPS by $-18.8\pp$ on \texttt{Box}~\cite{zeng2026visualjevbench}; doubled text ASR~\cite{wu2026hijacking}. \\
+\midrule
+\rowcolor{RowStripe}
+\textbf{E1} & \multirow{3}{2.45cm}{\textbf{Complete Cost Accounting (RQ3)}} & Account for \textbf{all six trajectory cost terms} \eqref{eq:cost_decomp}: perception, candidate build, \tdm{} pre-screen, auxiliary LLM, escalation, and env/retries. & Omitted pre-screen inflated savings 5.6$\times$ (23.9\%$\to$4.3\%)~\cite{li2026fastmodels}. \\
+\textbf{E2} & & Distinguish \textbf{per-decision}, \textbf{own-successful}, \textbf{all-attempted}, and \textbf{per-delivered-success} ($C_{\text{eff}}$) cost and latency (incl.\ P95 tails), never conflating gate accuracy with E2E quality. & T3A $-66\%$ dec.\ cost became \textbf{+7.7\%} \$/succ~\cite{ling2026fasterdecisions}; gate 58\% vs.\ E2E 98\%~\cite{li2026fastmodels}. \\
+\rowcolor{RowStripe}
+\textbf{E3} & & Report latency \textbf{both with and without prefix/request caching}, specifying concurrency, hardware, and batch size $N$. & Only 3/20 compliant~\cite{tang2026audit}; caching shrinks gap to $<$1\,ms. \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\scriptsize
+\item \textit{Note:} Synthesized and expanded from the 14-item early audit of Tang \& Zheng~\cite{tang2026audit}, the deployment self-audit of Li~\cite{li2026fastmodels}, and the efficiency-transfer framework of Ling \emph{et~al.}~\cite{ling2026fasterdecisions}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table*}

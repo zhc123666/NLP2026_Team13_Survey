@@ -1,0 +1,56 @@
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  root/.style={draw=NavyBlue, fill=NavyBlue, text=white, font=\sffamily\bfseries\footnotesize, rounded corners=3pt, minimum width=2.25cm, minimum height=1.15cm, align=center},
+  dim/.style={draw=#1!85!black, fill=#1!16, text=#1!75!black, font=\sffamily\bfseries\scriptsize, rounded corners=2.5pt, minimum width=2.55cm, minimum height=0.68cm, align=center, line width=0.7pt},
+  leaf/.style={draw=#1!45, fill=#1!5, text=black!85, font=\sffamily\tiny, rounded corners=2pt, text width=10.8cm, inner sep=3pt, align=left, line width=0.5pt},
+  edge/.style={draw=#1!70!black, line width=0.65pt}
+]
+
+% Root node on left
+\node[root] (root) at (0, 0) {Typed Decision\\Models (TDMs)\\for Language\\Agents};
+
+% 5 Primary Taxonomy Axes (4 Methodological + 1 Application/Evaluation)
+\node[dim=NavyBlue]   (d1) at (3.25,  3.15) {I. Decision Readout\\\& Output Contract};
+\node[dim=SlateBlue]  (d2) at (3.25,  1.58) {II. Learning Signals\\\& Post-Training};
+\node[dim=TealAccent] (d3) at (3.25,  0.00) {III. Uncertainty \&\\Reliability Control};
+\node[dim=AmberAccent](d4) at (3.25, -1.58) {IV. Inference \&\\System Organization};
+\node[dim=CrimsonAccent](d5) at (3.25, -3.15) {V. Agentic\\Application Axes};
+
+% Leaves
+\node[leaf=NavyBlue, right=0.55cm of d1] (l1) {%
+  \textbf{Output Primitives:} \texttt{Choice} (categorical $\Delta_K$), \texttt{Score} (ordinal expected value), \texttt{Noul}/\texttt{Predicate} (binary $p\in[0,1]$), \texttt{Box} (4-edge bbox \cite{typesafe2026systemone,gao2026omnidecisionbench}); action-slot codebooks (GUI-JEV \cite{dong2026guijev}); multiway numerical trees (NumericJev \cite{ye2026numericjev}).\\
+  \textbf{Internal Readout:} (i) Zero-param LM-head option letters \cite{yu2026visualjev,zhuang2026startlux,weng2026ourownjev,rastogi2026smallheads}; (ii) Prefix-free numeric suffix trie for arbitrary $K$ \cite{li2026llmasjev}; (iii) Cosine / bilinear-MLP / pointer heads \cite{rastogi2026smallheads,weng2026ourownjev}; (iv) Cross-attn schema head (Clef \cite{rastogi2026smallheads}); (v) Permutation-equivariant encoder/set heads (Jeva \cite{li2026jeva}, NDM-Block \cite{antunes2026ndm}, Laya \cite{convai2026laya}).};
+
+\node[leaf=SlateBlue, right=0.55cm of d2] (l2) {%
+  \textbf{Supervised \& Contrastive Adaptation:} Answer-token SFT \cite{yu2026visualjev}; KL-anchored tree-listwise LoRA \cite{li2026llmasjev}; rationale-assisted SFT + cross-lingual KL \cite{weng2026ourownjev}; matched contrastive commit ranking (Cyber-JEV \cite{zhao2026cyberjev}); Reasoning-to-Readout Self-Distillation (SII-Decision \cite{duan2026jeval}).\\
+  \textbf{Calibration-Oriented Objectives:} Direct strictly proper scoring (CE, Brier, RPS, cumulative ordinal) \cite{antunes2026ndm,li2026jeva}; proprietary \rlcd{} (Jev \cite{typesafe2026primer}, internals undisclosed); deliberative proper-score RL (StartLux $\text{RLCD}^2$ \cite{zhuang2026startlux}, PRDO \cite{gao2026beyondoutcome}).};
+
+\node[leaf=TealAccent, right=0.55cm of d3] (l3) {%
+  \textbf{Calibration \& Recalibration:} Raw RLCD/proper-score probs \cite{deusser2026jevbenchmark,guo2026justaskjev}; global/per-type temperature scaling \cite{guo2017calibration,yu2026visualjev,nandakishore2026laya}; policy-aware stratified isotonic calibration \cite{zhuang2026startlux}; 0.01-grid quantization \& under-/over-confidence diagnostics \cite{tang2026audit,nandakishore2026laya}.\\
+  \textbf{Abstention, Escalation \& Robustness:} Companion \texttt{Noul} \cite{typesafe2026systemone}, decoupled coverage gate \cite{li2026jeva}, sibling-blind adequacy \cite{antunes2026ndm}; confidence-gated cascades \& finite-sample UCB certification \cite{wu2026reflex,li2026jevjudge,gao2026beyondoutcome}; order/bias/attack resilience \cite{wu2026hijacking,li2026mmsystemonebias,zeng2026visualjevbench}.};
+
+\node[leaf=AmberAccent, right=0.55cm of d4] (l4) {%
+  \textbf{Shared-State Amortization:} Causal KV prefix caching / vLLM APC \cite{yu2026visualjev,zhuang2026startlux}; prefix-tree block-attention state caching \cite{antunes2026ndm}; hybrid atomic option-memory caching (Jeva, 28$\times$ \cite{li2026jeva}); batched speculative fan-out \cite{typesafe2026systemone}.\\
+  \textbf{Multi-Model Coordination:} Sparse VLM planner + scoped TDM executor + program control (ScopeAct \cite{zhang2026scopeact}); simulator/code lookahead + TDM evaluator \cite{yang2026codeowns}; confidence-triggered System-1$\to$System-2 escalation (REFLEX \cite{wu2026reflex}, AutoThink \cite{zhuang2026startlux}, JEV-as-a-Judge \cite{li2026jevjudge}); event-driven verification \cite{zhang2026agenticjevnav}.};
+
+\node[leaf=CrimsonAccent, right=0.55cm of d5] (l5) {%
+  \textbf{Embodied Interaction:} Text/symbolic control (ALFWorld, TextWorld, BabyAI \cite{yang2026codeowns,deusser2026jevbenchmark,ling2026fasterdecisions}); robotic manipulation skills (MuJoCo Stacker \cite{yang2026codeowns}); VLN \& real quadruped object search (NavJev \cite{sheng2026navjev}, AgenticJevNav \cite{zhang2026agenticjevnav}).\\
+  \textbf{Computer Use (GUI):} Mobile AXTree delegation (ScopeAct / Jev-Mobile \cite{zhang2026scopeact}, AndroidWorld \cite{ling2026fasterdecisions}); screenshot-native desktop control (GUI-JEV \cite{dong2026guijev}).\\
+  \textbf{Harnesses \& Evaluation:} Memory control (Jev-Mem \cite{jiang2026jevmem}); tool/RAG/injection gating \cite{li2026fastmodels}; judges, alignment \& RL rewards \cite{li2026jevjudge,guo2026justaskjev,wang2026tracesecurity,lee2026jevasreward}; science, ToM, Chinese, cyber \& medical triage \cite{deng2026jevscience,chung2026jevtom,wang2026chinesejev,zhao2026cyberjev,kopka2026triage}.};
+
+% Connections from root to 5 dimensions (clean orthogonal elbows)
+\foreach \d/\c in {d1/NavyBlue, d2/SlateBlue, d3/TealAccent, d4/AmberAccent, d5/CrimsonAccent} {
+  \draw[edge=\c] (root.east) -- ++(0.32,0) |- (\d.west);
+}
+\draw[edge=NavyBlue]     (d1.east) -- (l1.west);
+\draw[edge=SlateBlue]    (d2.east) -- (l2.west);
+\draw[edge=TealAccent]   (d3.east) -- (l3.west);
+\draw[edge=AmberAccent]  (d4.east) -- (l4.west);
+\draw[edge=CrimsonAccent](d5.east) -- (l5.west);
+
+\end{tikzpicture}
+\caption{Four-dimensional methodological taxonomy of Typed Decision Models (Dimensions~I--IV) crossed with primary agentic application axes (Dimension~V). Output type contracts are recorded separately from internal readout mechanisms, and documented open implementations are distinguished from undisclosed proprietary systems.}
+\label{fig:taxonomy}
+\end{figure*}
