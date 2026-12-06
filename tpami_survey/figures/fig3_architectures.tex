@@ -1,0 +1,100 @@
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  panel/.style={draw=RuleGray, fill=LightGray!45, rounded corners=3pt, line width=0.6pt},
+  blk/.style={draw=#1!85!black, fill=#1!12, rounded corners=2pt, inner sep=2.5pt, align=center, font=\sffamily\tiny, line width=0.55pt},
+  arr/.style={-{Stealth[length=3.6pt,width=2.8pt]}, line width=0.55pt, draw=CoolGray},
+  ptitle/.style={font=\sffamily\bfseries\scriptsize, text=NavyBlue, anchor=west}
+]
+
+% ==================== PANEL (a): Causal Shared-Prefix LM-Head / Suffix Trie ====================
+\filldraw[panel] (0, 3.05) rectangle (8.35, 6.35);
+\node[ptitle] at (0.16, 6.10) {(a) Causal Shared-Prefix LM-Head \& Numeric Suffix Trie};
+\node[blk=NavyBlue, minimum width=1.55cm] (a_s) at (1.05, 5.20) {Shared State $S$\\(Text / Image)\\Encoded \textbf{1$\times$}};
+\node[blk=SlateBlue, minimum width=1.55cm] (a_kv) at (3.05, 5.20) {Prefix KV Cache\\(vLLM APC /\\24.3\% KV Mem)};
+\node[blk=TealAccent, minimum width=1.45cm] (a_q1) at (5.05, 5.56) {Branch $q_1$ + $C_1$\\{\tiny\texttt{Answer: [}}};
+\node[blk=TealAccent, minimum width=1.45cm] (a_q2) at (5.05, 4.78) {Branch $q_M$ + $C_M$\\{\tiny\texttt{Answer: [}}};
+\node[blk=AmberAccent, minimum width=1.60cm] (a_rd) at (7.22, 5.20) {Frozen $W_U$ Logits\\Letter \texttt{A..Z} or\\Suffix Trie $c_k$};
+\draw[arr] (a_s) -- (a_kv);
+\draw[arr] (a_kv.east) -- (a_q1.west);
+\draw[arr] (a_kv.east) -- (a_q2.west);
+\draw[arr] (a_q1.east) -- (a_rd.west);
+\draw[arr] (a_q2.east) -- (a_rd.west);
+\node[font=\sffamily\tiny, text=CoolGray, align=left, anchor=west, text width=8.0cm] at (0.16, 3.62) {%
+  \textbf{Examples:} Visual Jev \cite{yu2026visualjev}, LLM-as-Jev \cite{li2026llmasjev}, Our Own Jev \cite{weng2026ourownjev}, StartLux AutoThink \cite{zhuang2026startlux}.\\
+  \textbf{Properties:} 0 new readout params; 3.7--9.6$\times$ prefix amortization; optional \texttt{<think>} trace;\\
+  \emph{Caveat:} causal suffix retains option-order \& label-symbol sensitivity; no native null gate.};
+
+% ==================== PANEL (b): Lightweight Cosine / Pointer Head ====================
+\filldraw[panel] (8.65, 3.05) rectangle (17.0, 6.35);
+\node[ptitle] at (8.81, 6.10) {(b) Joint-Prompt Lightweight Cosine / Bilinear Head};
+\node[blk=NavyBlue, minimum width=1.60cm] (b_in) at (9.65, 5.20) {Joint Sequence:\\$[S;\,q_1,O_1;\,\dots]$\\(1 forward pass)};
+\node[blk=SlateBlue, minimum width=1.60cm] (b_bb) at (11.72, 5.20) {Causal Backbone\\$\tilde{\mathbf{X}}{=}\mathrm{RMSN}(\mathbf{X})$\\(LoRA / Full FT)};
+\node[blk=TealAccent, minimum width=1.42cm] (b_p) at (13.85, 5.56) {Query $\hat{\mathbf{q}}_j{=}\mathbf{W}_q \mathbf{u}_j$};
+\node[blk=TealAccent, minimum width=1.42cm] (b_o) at (13.85, 4.78) {Option $\hat{\mathbf{o}}_p{=}\mathbf{W}_o \mathbf{v}_p$};
+\node[blk=AmberAccent, minimum width=1.45cm] (b_sc) at (16.00, 5.20) {$z_p{=}\frac{s}{W}\hat{\mathbf{q}}_j^\top \hat{\mathbf{o}}_p$\\$\downarrow$\\$\mathrm{softmax}(\mathbf{z}_j/T)$};
+\draw[arr] (b_in) -- (b_bb);
+\draw[arr] (b_bb.east) -- (b_p.west);
+\draw[arr] (b_bb.east) -- (b_o.west);
+\draw[arr] (b_p.east) -- (b_sc.west);
+\draw[arr] (b_o.east) -- (b_sc.west);
+\node[font=\sffamily\tiny, text=CoolGray, align=left, anchor=west, text width=8.0cm] at (8.81, 3.62) {%
+  \textbf{Examples:} Small Heads Cosine (0.53M) \cite{rastogi2026smallheads}, Decision 1.0/2.0 Bilinear-MLP, Clef Schema Head.\\
+  \textbf{Properties:} Arbitrary $K$; 2.1$\times$ faster than 27.3M schema head; matches or beats heavy heads OOD;\\
+  \emph{Caveat:} joint causal sequence shows question-order sensitivity (25.8\% order score \cite{rastogi2026smallheads}).};
+
+% ==================== PANEL (c): Jeva Independent Encoder + Cross-Attn + Coverage Gate ====================
+\filldraw[panel] (0, -0.50) rectangle (8.35, 2.80);
+\node[ptitle] at (0.16, 2.55) {(c) Jeva: Independent Option Cache + Cross-Attn + Null Gate};
+\node[blk=NavyBlue, minimum width=1.45cm] (c_x) at (0.98, 1.95) {Request $T_x$\\$z_0{=}P_x E_\theta(T_x)$};
+\node[blk=TealAccent, minimum width=1.45cm] (c_o) at (0.98, 1.05) {Options $\{T_{o_i}\}$\\$u_i{=}\mathrm{nrm}(P_o E_\theta)$};
+\node[blk=TealAccent, fill=LightTeal, minimum width=1.42cm] (c_mem) at (2.82, 1.05) {Atomic Option\\Memory Cache\\$\mathcal{M}_t(o_i)$ (28$\times$)};
+\node[blk=SlateBlue, minimum width=1.65cm] (c_ca) at (4.72, 1.75) {Set Cross-Attn\\($L{=}1$, $O(Kd)$)\\$z_0 \xrightarrow{\;U\;} z_L$};
+\node[blk=AmberAccent, minimum width=1.82cm] (c_g) at (7.05, 1.82) {$s_i{=}z_L^\top u_i,\; q{=}\mathrm{sm}(s/\tau)$\\$\rho{=}\sigma\!\left(\frac{\max s_i - b}{\tau_{\text{cov}}}\right)$};
+\node[blk=CrimsonAccent, minimum width=1.82cm] (c_out) at (7.05, 0.85) {$p_i{=}\rho q_i,\; p_\bot{=}1{-}\rho$};
+\draw[arr] (c_x) -- (c_ca);
+\draw[arr] (c_o) -- (c_mem);
+\draw[arr] (c_mem.east) -| (c_ca.south);
+\draw[arr] (c_ca) -- (c_g);
+\draw[arr] (c_g) -- (c_out);
+\node[font=\sffamily\tiny, text=CoolGray, align=left, anchor=west, text width=8.0cm] at (0.16, 0.06) {%
+  \textbf{Source:} Jeva-4B \cite{li2026jeva}. \textbf{Guarantees:} \textbf{0.00\%} option-order flips (Prop.~3); removes $-\log K$ null dilution (Prop.~2, 98.66\% AUROC); linear scaling to $K{=}2048$. \emph{Trade-off:} no intra-backbone token cross-attn.};
+
+% ==================== PANEL (d): NDM-Block Prefix-Tree Block-Attention Mask ====================
+\filldraw[panel] (8.65, -0.50) rectangle (17.0, 2.80);
+\node[ptitle] at (8.81, 2.55) {(d) NDM-Block: Prefix-Tree Block Mask \& Set/Adequacy Heads};
+
+% Mini block-attention matrix visualization (shifted cleanly inside panel d)
+\begin{scope}[shift={(9.30, 0.82)}, scale=0.28]
+  \fill[NavyBlue!75] (0,4) rectangle (1,5);
+  \fill[NavyBlue!55] (0,3) rectangle (1,4); \fill[SlateBlue!70] (1,3) rectangle (2,4);
+  \fill[NavyBlue!40] (0,2) rectangle (1,3); \fill[SlateBlue!50] (1,2) rectangle (2,3); \fill[TealAccent!75] (2,2) rectangle (3,3);
+  \fill[NavyBlue!40] (0,1) rectangle (1,2); \fill[SlateBlue!50] (1,1) rectangle (2,2); \fill[TealAccent!75] (3,1) rectangle (4,2);
+  \fill[NavyBlue!55] (0,0) rectangle (1,1); \fill[AmberAccent!75] (4,0) rectangle (5,1);
+  \draw[step=1, RuleGray, line width=0.4pt] (0,0) grid (5,5);
+  \draw[NavyBlue, line width=0.6pt] (0,0) rectangle (5,5);
+  \node[font=\sffamily\tiny, anchor=east, inner sep=1.5pt] at (-0.05,4.5) {$S$};
+  \node[font=\sffamily\tiny, anchor=east, inner sep=1.5pt] at (-0.05,3.5) {$Q_1$};
+  \node[font=\sffamily\tiny, anchor=east, inner sep=1.5pt] at (-0.05,2.5) {$O_{11}$};
+  \node[font=\sffamily\tiny, anchor=east, inner sep=1.5pt] at (-0.05,1.5) {$O_{12}$};
+  \node[font=\sffamily\tiny, anchor=east, inner sep=1.5pt] at (-0.05,0.5) {$Q_2$};
+  \node[font=\sffamily\tiny] at (2.5,-0.75) {Mask $M_{tu}$};
+\end{scope}
+
+\node[blk=SlateBlue, minimum width=1.95cm] (d_enc) at (12.15, 1.55) {Bidirectional Encoder\\(mmBERT-base) +\\Shared Sibling RoPE\\+ State KV Cache};
+\node[blk=TealAccent, minimum width=1.55cm] (d_set) at (14.45, 1.92) {2-Layer Set Head\\(No Pos Enc)\\$\to$ Choice / Score};
+\node[blk=CrimsonAccent, minimum width=1.55cm] (d_adq) at (14.45, 1.05) {Sibling-Blind\\Adequacy Head\\$\to$ Abstention};
+\node[blk=AmberAccent, minimum width=1.05cm] (d_out) at (16.25, 1.48) {Direct\\Proper\\Scores};
+\draw[arr] (10.75, 1.55) -- (d_enc.west);
+\draw[arr] (d_enc.east) -- (d_set.west);
+\draw[arr] (d_enc.east) -- (d_adq.west);
+\draw[arr] (d_set.east) -- (d_out.west);
+\draw[arr] (d_adq.east) -- (d_out.west);
+\node[font=\sffamily\tiny, text=CoolGray, align=left, anchor=west, text width=8.0cm] at (8.81, 0.06) {%
+  \textbf{Source:} NDM-Block \cite{antunes2026ndm}. \textbf{Guarantees:} \textbf{0\%} order flips ($\le 1.9{\times}10^{-6}$); exact Q isolation \& state KV cache ($\sim$10$\times$ faster extra Q); beats pairwise cross-encoder by $-0.204$ NLL at equal compute.};
+
+\end{tikzpicture}
+\caption{Architectural anatomy of the four principal open-weight Typed Decision Model readout and caching designs, illustrating the structural trade-offs between zero-parameter LM-head adaptation, lightweight causal projection heads, independent option-memory caching (Jeva), and prefix-tree block-attention masking (NDM-Block).}
+\label{fig:architectures}
+\end{figure*}

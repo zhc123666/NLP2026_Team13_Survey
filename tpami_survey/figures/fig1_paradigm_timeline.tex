@@ -1,0 +1,97 @@
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  box/.style={draw=#1!80!black, fill=#1!10, rounded corners=2.5pt, minimum height=0.62cm, inner sep=3.5pt, align=center, line width=0.6pt},
+  arr/.style={-{Stealth[length=4.5pt,width=3.5pt]}, line width=0.65pt, draw=CoolGray},
+  lbl/.style={font=\sffamily\bfseries\footnotesize, text=NavyBlue}
+]
+
+% ==================== PANEL (a): PARADIGM COMPARISON ====================
+\node[lbl, anchor=west] at (0, 3.65) {(a) Decision-Making Paradigms for Language-Driven Agents};
+
+% Lane 1: Generative LLM (System 2)
+\node[box=CoolGray, minimum width=1.9cm, anchor=west] (s2in) at (0, 2.95) {State $s_t$ +\\Prompt $q$};
+\node[box=CrimsonAccent, minimum width=2.9cm, right=0.45cm of s2in] (s2mod) {Autoregressive LLM\\(Token-by-Token Decoding)};
+\node[box=CoolGray, minimum width=2.5cm, right=0.45cm of s2mod] (s2out) {Free-Form Prose /\\JSON String};
+\node[box=CrimsonAccent, minimum width=2.8cm, right=0.45cm of s2out] (s2par) {Regex / Parser +\\Verbalized Confidence};
+\node[anchor=west, text=CrimsonAccent, font=\sffamily\scriptsize, right=0.35cm of s2par, align=left] {High latency \& cost;\\parse errors; mode-dropping};
+\draw[arr] (s2in) -- (s2mod);
+\draw[arr] (s2mod) -- (s2out);
+\draw[arr] (s2out) -- (s2par);
+
+% Lane 2: Grammar-Constrained Decoding
+\node[box=CoolGray, minimum width=1.9cm, anchor=west] (cdin) at (0, 2.05) {State $s_t$ +\\Schema $\mathcal{G}$};
+\node[box=AmberAccent, minimum width=2.9cm, right=0.45cm of cdin] (cdmod) {LLM + FSM / CFG\\Logit Masking \cite{willard2023outlines,dong2025xgrammar}};
+\node[box=CoolGray, minimum width=2.5cm, right=0.45cm of cdmod] (cdout) {Valid Syntactic\\Token Sequence};
+\node[box=AmberAccent, minimum width=2.8cm, right=0.45cm of cdout] (cdpar) {Sequential Per-Question\\Decoding (1 Q / pass)};
+\node[anchor=west, text=AmberAccent!90!black, font=\sffamily\scriptsize, right=0.35cm of cdpar, align=left] {100\% syntax validity;\\distorted probs; sequential};
+\draw[arr] (cdin) -- (cdmod);
+\draw[arr] (cdmod) -- (cdout);
+\draw[arr] (cdout) -- (cdpar);
+
+% Lane 3: Typed Decision Model (System 1)
+\begin{scope}[on background layer]
+  \fill[LightNavy, rounded corners=4pt] (-0.12, 0.42) rectangle (17.25, 1.56);
+  \draw[NavyBlue!45, line width=0.6pt, rounded corners=4pt] (-0.12, 0.42) rectangle (17.25, 1.56);
+\end{scope}
+\node[box=NavyBlue, minimum width=1.9cm, anchor=west] (tdmin) at (0, 0.99) {Shared State $s_t$\\+ $\{q_1,\dots,q_M\}$};
+\node[box=NavyBlue, fill=NavyBlue!16, minimum width=2.9cm, right=0.45cm of tdmin] (tdmmod) {\textbf{Typed Decision Model}\\Single Shared-State Pass};
+\node[box=TealAccent, minimum width=2.5cm, right=0.45cm of tdmmod] (tdmout) {\texttt{Choice} $|$ \texttt{Score}\\ \texttt{Noul} $|$ \texttt{Box} + $\mathbf{p}_k, c_k$};
+\node[box=TealAccent, fill=TealAccent!15, minimum width=2.8cm, right=0.45cm of tdmout] (tdmpar) {\textbf{Code Control Plane}\\Act / Escalate / Abstain};
+\node[anchor=west, text=NavyBlue, font=\sffamily\scriptsize, right=0.35cm of tdmpar, align=left] {\textbf{Parallel multi-Q}; \$0 output;\\native $\mathbf{p}_k$ (audit required)};
+\draw[arr, draw=NavyBlue] (tdmin) -- (tdmmod);
+\draw[arr, draw=NavyBlue] (tdmmod) -- (tdmout);
+\draw[arr, draw=TealAccent!80!black] (tdmout) -- (tdmpar);
+
+% ==================== PANEL (b): 2026 CHRONOLOGICAL TIMELINE ====================
+\node[lbl, anchor=west] at (0, -0.05) {(b) Rapid Evolution of the Typed Decision Model Ecosystem (September--December 2026)};
+
+% Axis line
+\draw[line width=1.1pt, draw=NavyBlue, -{Stealth[length=6pt]}] (0.1, -1.55) -- (17.2, -1.55);
+
+% Date markers on axis
+\foreach \x/\d in {0.5/Sep 15, 2.2/Sep 18, 4.3/Sep 22--29, 7.0/Oct 1--6, 9.6/Oct 12--18, 12.1/Nov 1--11, 14.5/Nov 15--26, 16.6/Dec 2} {
+  \draw[NavyBlue, line width=0.8pt] (\x, -1.45) -- (\x, -1.65);
+  \node[font=\sffamily\bfseries\tiny, text=NavyBlue, fill=white, inner sep=1pt] at (\x, -1.55) {\d};
+}
+
+% Upper track: Commercial & Open Model Releases
+\node[box=NavyBlue, fill=LightNavy, text width=2.15cm, font=\sffamily\tiny] (r1) at (1.15, -0.75) {\textbf{TypeSafe Jev 1.13}\\System One API, RLCD\\(\texttt{Choice/Score/Noul}) \cite{typesafe2026systemone}};
+\draw[NavyBlue!70, line width=0.55pt] (0.5, -1.44) -- (0.5, -1.10);
+
+\node[box=TealAccent, fill=LightTeal, text width=2.0cm, font=\sffamily\tiny] (r2) at (3.55, -0.75) {\textbf{Laya (Apache-2.0)}\\421M ModernBERT-L\\open System-1 \cite{convai2026laya}};
+\draw[TealAccent!80, line width=0.55pt] (2.2, -1.44) -- (2.2, -1.18) -| (2.8, -1.10);
+
+\node[box=NavyBlue, fill=LightNavy, text width=2.45cm, font=\sffamily\tiny] (r3) at (6.75, -0.75) {\textbf{OpenAI Decisions API}\\\texttt{gpt-6-luna} (\$0.10/M in)\\\texttt{predicate/choice/score} \cite{openai2026decisions}};
+\draw[NavyBlue!70, line width=0.55pt] (7.0, -1.44) -- (7.0, -1.10);
+
+\node[box=NavyBlue, fill=LightNavy, text width=2.45cm, font=\sffamily\tiny] (r4) at (9.85, -0.75) {\textbf{TypeSafe Jev 1.14}\\Images + \texttt{Box} primitive;\\Microsoft / Liquid / Pplx \cite{bodner2026rulesofthumb}};
+\draw[NavyBlue!70, line width=0.55pt] (9.6, -1.44) -- (9.6, -1.10);
+
+\node[box=NavyBlue, fill=LightNavy, text width=2.65cm, font=\sffamily\tiny] (r5) at (13.35, -0.75) {\textbf{Gemini Decisions API}\\\texttt{gemini-decision-1} (\$0.10/M)\\multimodal \texttt{noul/choice/score} \cite{google2026decisions}};
+\draw[NavyBlue!70, line width=0.55pt] (12.1, -1.44) -- (12.1, -1.18) -| (12.7, -1.10);
+
+% Lower track: Three Academic Research Waves
+\node[box=SlateBlue, text width=3.95cm, font=\sffamily\tiny, align=left] (w1) at (2.8, -2.55) {%
+  \textbf{Wave 1 (Sep 19--30): Early Audits \& Applications}\\
+  $\bullet$ Audits/Bench: Early Audit \cite{tang2026audit}, 37-Task Jev \cite{deusser2026jevbenchmark}, Laya \cite{nandakishore2026laya}\\
+  $\bullet$ Control/Apps: Visual Jev \cite{yu2026visualjev}, REFLEX \cite{wu2026reflex}, Jev-Mem \cite{jiang2026jevmem}, Jev-Mobile \cite{zhang2026scopeact}, NavJev \cite{sheng2026navjev}, Judge/Align \cite{li2026jevjudge,guo2026justaskjev}, Hijacking \cite{wu2026hijacking}, PRDO \cite{gao2026beyondoutcome}};
+\draw[SlateBlue, line width=0.55pt] (4.3, -1.66) -- (4.3, -1.90);
+
+\node[box=TealAccent, text width=4.65cm, font=\sffamily\tiny, align=left] (w2) at (8.55, -2.55) {%
+  \textbf{Wave 2 (Oct 1--29): Boundaries \& First-Principles Models}\\
+  $\bullet$ Boundaries: Code Owns Sim \cite{yang2026codeowns}, Fast Models \cite{li2026fastmodels}, JEVal \cite{duan2026jeval}, Faster$\neq$Better \cite{ling2026fasterdecisions}, Jev-ToM \cite{chung2026jevtom}\\
+  $\bullet$ Architectures: LLM-as-Jev \cite{li2026llmasjev}, StartLux/$\text{RLCD}^2$ \cite{zhuang2026startlux}, Jeva \cite{li2026jeva}, NDM-Block \cite{antunes2026ndm}, Our Own Jev \cite{weng2026ourownjev}};
+\draw[TealAccent!80!black, line width=0.55pt] (8.55, -1.66) -- (8.55, -1.90);
+
+\node[box=AmberAccent, text width=4.65cm, font=\sffamily\tiny, align=left] (w3) at (14.45, -2.55) {%
+  \textbf{Wave 3 (Nov 2--Dec 2): Multimodal, Grounded \& Controlled}\\
+  $\bullet$ Controlled/Safety: Small Heads \cite{rastogi2026smallheads}, Jev-as-Reward \cite{lee2026jevasreward}, Rules of Thumb \cite{bodner2026rulesofthumb}, Cyber/Triage \cite{zhao2026cyberjev,kopka2026triage}\\
+  $\bullet$ Multimodal/GUI: ScopeAct v2 \cite{zhang2026scopeact}, AgenticJevNav \cite{zhang2026agenticjevnav}, VisualJevBench \cite{zeng2026visualjevbench}, MM-Bias \cite{li2026mmsystemonebias}, OmniDecision \cite{gao2026omnidecisionbench}, GUI-JEV \cite{dong2026guijev}, Visual-JEV \cite{zhu2026beyonddecodability}};
+\draw[AmberAccent!80!black, line width=0.55pt] (14.5, -1.66) -- (14.5, -1.90);
+
+\end{tikzpicture}
+\caption{Paradigm shift and chronological landscape of Typed Decision Models (TDMs). \textbf{(a)} Unlike autoregressive LLMs (System~2) and grammar-constrained decoding, TDMs evaluate multiple caller-defined typed primitives in parallel over a shared state and emit normalized distributions directly to deterministic program control. \textbf{(b)} Chronology of commercial and open System-1 releases (top) alongside three rapid waves of empirical and architectural research from September~15 to December~6, 2026 (bottom).}
+\label{fig:paradigm_timeline}
+\end{figure*}

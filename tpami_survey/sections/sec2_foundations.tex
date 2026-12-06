@@ -1,0 +1,146 @@
+\section{Foundations, Problem Formulation, and Taxonomy}
+\label{sec:foundations}
+
+To evaluate typed decision models rigorously without conflating interface conventions with modeling breakthroughs, we first formalize the \tdm{} input--output contract and core notation (Table~\ref{tab:notation}), trace its components to classical NLP and machine learning lineages, and introduce our four-dimensional taxonomy.
+
+\subsection{Formal Definition of Typed Decision Models}
+\label{sec:found_def}
+
+A typed decision model is a parameterized function $f_\theta$ that maps a shared context state $s \in \mathcal{S}$ (free text, structured JSON, images, or multimodal assets) and a finite batch of $M \ge 1$ caller-declared typed questions $\mathcal{Q} = \{q_1, \dots, q_M\}$ to structured probabilistic answers without emitting free-form prose~\cite{typesafe2026systemone,tang2026audit}:
+\begin{equation}
+  f_\theta(s, \mathcal{Q}) \;=\; \bigl\{(y_m,\, \mathbf{p}_m,\, c_m)\bigr\}_{m=1}^{M}.
+  \label{eq:tdm_contract}
+\end{equation}
+Following Tang and Zheng~\cite{tang2026audit}, three interface properties jointly distinguish \tdms{} from adjacent paradigms: (i)~\emph{request-time closed support}, where valid answers are restricted strictly to the finite option set or coordinate schema supplied at inference time rather than fixed at training time; (ii)~\emph{isolated multi-question shared-state evaluation}, where all $M$ questions inspect the same state $s$ in one logical execution without conditioning on one another's outputs; and (iii)~\emph{first-class probability semantics}, where the returned distribution $\mathbf{p}_m$ and scalar confidence $c_m$ are directly consumed by downstream deterministic control logic for thresholding, ranking, abstention, or escalation.
+
+\begin{table}[!t]
+\centering
+\caption{Summary of Core Mathematical Notation Used Throughout This Survey}
+\label{tab:notation}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}L{2.25cm}L{6.25cm}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Definition} \\
+\midrule
+\rowcolor{RowStripe}
+$g,\, s_t,\, \mathcal{A}_t$ & Task goal, agent state at step $t$, and finite candidate action set $\{a_{t,1},\dots,a_{t,K_t}\}$ \\
+$f_\theta(s, \mathcal{Q})$ & Typed decision model mapping shared state $s$ and $M$ typed questions $\mathcal{Q}$ to $\{(y_m, \mathbf{p}_m, c_m)\}_{m=1}^M$ \\
+\rowcolor{RowStripe}
+$\mathbf{p} \in \Delta_K$ & Normalized probability distribution over $K$ options or $L$ ordinal rubric levels \\
+$c_{\text{choice}}, c_{\text{noul}}$ & TypeSafe normalized confidence for Choice~\eqref{eq:conf_choice} and Noul~\eqref{eq:conf_noul} primitives \\
+\rowcolor{RowStripe}
+$\hat{r},\, c_{\text{score}}$ & Expected ordinal score~\eqref{eq:score_exp} and spread-normalized confidence~\eqref{eq:conf_score} via $\mathrm{MAD}_{\text{unif}}$ \\
+$\rho,\, p_\bot$ & Decoupled coverage probability and open-set null/abstention probability $1{-}\rho$ (Jeva~\cite{li2026jeva}) \\
+\rowcolor{RowStripe}
+$J(u,q),\, S_D$ & Strictly proper Brier score and decision-weighted proper scoring rule ($\text{RLCD}^2$~\cite{zhuang2026startlux}, PRDO~\cite{gao2026beyondoutcome}) \\
+$\mathrm{ECE}_B, \mathrm{Gap}_{\text{signed}}$ & $B$-bin expected calibration error~\eqref{eq:ece} and signed confidence--accuracy gap~\eqref{eq:signed_gap} \\
+\rowcolor{RowStripe}
+$\phi(\tau),\, R(\tau)$ & Selective coverage and selective error risk at gating threshold $\tau$; summarized by $\mathrm{AURC}$ \\
+$C_{\text{all}},\, C_{\text{eff}}$ & Complete six-term attempted-task cost~\eqref{eq:cost_decomp} and expected cost per delivered success~\eqref{eq:cost_per_success} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across commercial System-One endpoints---TypeSafe Jev~\cite{typesafe2026systemone}, OpenAI Decisions (\texttt{gpt-6-luna})~\cite{openai2026decisions}, and Gemini Decisions (\texttt{gemini-decision-1})~\cite{google2026decisions}---as well as open reproductions~\cite{convai2026laya,li2026jeva,antunes2026ndm}, questions instantiate four typed primitives:
+
+\subsubsection{\texttt{Choice} (Unordered Categorical Selection)}
+Given instruction $\iota_m$ and $K \ge 2$ caller-defined options $\mathcal{O}_m = \{o_1, \dots, o_K\}$ with optional natural-language criteria (capped at $K \le 255$ in hosted Jev~\cite{typesafe2026systemone}), the model outputs a categorical distribution $\mathbf{p} = (p_1, \dots, p_K) \in \Delta_K$ and top selection $y = o_{k^*}$, where $k^* = \argmax_k p_k$. Under TypeSafe's documented formula~\cite{typesafe2026systemone}, scalar confidence rescales the maximum probability above uniform chance $1/K$:
+\begin{equation}
+  c_{\text{choice}}(\mathbf{p}) \;=\; \frac{p_{\max} - \frac{1}{K}}{1 - \frac{1}{K}}, \qquad p_{\max} = \max_{1 \le k \le K} p_k.
+  \label{eq:conf_choice}
+\end{equation}
+Crucially, \eqref{eq:conf_choice} depends \emph{solely} on $p_{\max}$ and $K$: distributions $(0.6, 0.3, 0.1)$ and $(0.6, 0.2, 0.2)$ yield identical $c_{\text{choice}} = 0.40$, ignoring the runner-up margin $p_{\max}/p_{(2)}$; conversely, $c_{\text{choice}} = 0.50$ corresponds to $p_{\max} = 0.75$ for $K{=}2$ versus $p_{\max} = 0.55$ for $K{=}10$~\cite{typesafe2026systemone}. Furthermore, because $\sum_{k=1}^K p_k = 1$ enforces a closed-world assumption, a \texttt{Choice} primitive always selects an option even when none fits; TypeSafe recommends pairing a \texttt{Choice} with a \emph{companion \texttt{Noul}} rather than an explicit ``none of the above'' option~\cite{typesafe2026systemone}, whereas open architectures such as Jeva~\cite{li2026jeva} and NDM-Block~\cite{antunes2026ndm} introduce explicit decoupled null or adequacy heads (Section~\ref{sec:mod_readouts}).
+
+\subsubsection{\texttt{Noul} / \texttt{Predicate} (Binary Truth Probability)}
+Given a proposition $\iota_m$ (termed \texttt{Noul} in TypeSafe, Gemini, and Laya, and \texttt{predicate} in OpenAI Decisions), the model outputs a single probability $p = P(\text{yes} \mid s, \iota_m) \in [0,1]$. TypeSafe returns no separate confidence field, noting that uncertainty resides directly in proximity to $0.5$ and defining the aligned confidence transformation
+\begin{equation}
+  c_{\text{noul}}(p) \;=\; |2p - 1|,
+  \label{eq:conf_noul}
+\end{equation}
+which coincides with \eqref{eq:conf_choice} at $K{=}2$. Independent \texttt{Noul} queries allow multi-label tagging and speculative fan-out without forcing mutual exclusivity.
+
+\subsubsection{\texttt{Score} (Ordered Rubric Grading)}
+Given $L$ ordered descriptive levels indexed $i \in \{0, \dots, L{-}1\}$ ($2 \le L \le 10$ in Jev~\cite{typesafe2026systemone}), the model returns level probabilities $\mathbf{p} \in \Delta_L$ and the continuous expected position
+\begin{equation}
+  \hat{r} \;=\; \sum_{i=0}^{L-1} i\, p_i \;\in\; [0,\, L{-}1].
+  \label{eq:score_exp}
+\end{equation}
+Because levels are ordered, TypeSafe defines \texttt{Score} confidence by normalizing the probability-weighted mean absolute distance from the modal level $m^* = \argmax_i p_i$ against the uniform mean absolute deviation $\mathrm{MAD}_{\text{unif}}$ around the midpoint:
+\begin{equation}
+  c_{\text{score}}(\mathbf{p}) \;=\; \max\!\left(0,\; 1 - \frac{\sum_{i=0}^{L-1} p_i\, |i - m^*|}{\mathrm{MAD}_{\text{unif}}}\right),
+  \label{eq:conf_score}
+\end{equation}
+where $\mathrm{MAD}_{\text{unif}} = \frac{1}{L}\sum_{i=0}^{L-1} |i - \frac{L-1}{2}|$. Unlike $c_{\text{choice}}$, \eqref{eq:conf_score} penalizes mass on distant levels more severely than mass on adjacent levels: on a three-level rubric, $(0, 0.5, 0.5)$ has $c_{\text{score}} = 0.25$ whereas bimodal $(0.5, 0, 0.5)$ collapses to $c_{\text{score}} = 0$. Nevertheless, $\hat{r}$ alone obscures bimodal disagreement, and TypeSafe explicitly cautions that \texttt{Score} expectations are weakly calibrated for continuous numerical interpolation~\cite{typesafe2026systemone}.
+
+\subsubsection{\texttt{Box} (Visual Spatial Localization)}
+Introduced experimentally in \texttt{jev-1.14.0} (October~14, 2026) behind the \texttt{TypeSafe-Danger-Zone-Images} header~\cite{typesafe2026systemone}, a \texttt{Box} question returns normalized bounding-box edges $\mathbf{b} = (\text{left}, \text{top}, \text{right}, \text{bottom}) \in [0,1]^4$ alongside a scalar confidence $c_{\text{box}} \in [0,1]$. Critically, inspecting TypeSafe's documented API responses reveals two structural departures from pure non-generative scoring: \texttt{Box} always emits four coordinates with no native ``target absent'' output (again necessitating a companion \texttt{Noul} existence check), and API usage records non-zero output tokens (billed at \$0) corresponding to structured response serialization~\cite{typesafe2026systemone}. Specialized GUI \tdms{} such as GUI-JEV~\cite{dong2026guijev} replace textual box coordinates with single-pass spatial pointer attention and subpatch offset codebooks (Section~\ref{sec:gui}).
+
+\begin{table*}[!t]
+\centering
+\caption{Comparison of Commercial System-One Endpoints and Representative Open-Weight Typed Decision Models (as of December~6, 2026)}
+\label{tab:lineage}
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}L{2.35cm}L{1.55cm}L{1.85cm}L{2.25cm}L{2.65cm}L{2.85cm}L{3.15cm}@{}}
+\toprule
+\textbf{System / Family} & \textbf{Access \& Release} & \textbf{Backbone / Size} & \textbf{Primitives \& Modalities} & \textbf{Internal Readout Mechanism} & \textbf{Training Signal \& Objective} & \textbf{Context, Pricing \& Key Status} \\
+\midrule
+\rowcolor{RowStripe}
+\textbf{TypeSafe Jev} (\texttt{1.13.0} / \texttt{1.14.0}) \cite{typesafe2026systemone,typesafe2026primer} & Hosted API (Sep / Oct 2026) & \emph{Undisclosed} (``neither small nor LLM'') & \texttt{Choice} ($\le 255$), \texttt{Score} ($\le 10$), \texttt{Noul}, \texttt{Box} (\texttt{1.14}); Text, Img & \emph{Undisclosed} (vendor cites parallel sampler; 0.01-grid probs) & \emph{Undisclosed} \rlcd{} (conceptual calibrated RL; no customer FT) & 64k req / 32k Q (262k opt-in); \$0.042/M in, \$0 out; 70--500\,ms vendor \\
+\textbf{OpenAI Decisions} (\texttt{gpt-6-luna}) \cite{openai2026decisions} & Hosted API (Oct 6, 2026) & \emph{Undisclosed} ({\scriptsize\texttt{gpt-6-luna}}) & \texttt{Predicate}, \texttt{Choice}, \texttt{Score}; Text, Img & \emph{Undisclosed} (0 output tokens billed) & \emph{Undisclosed} & \$0.10/M in (\$0.01/M cached), \$0 out; $\sim$10$\times$ faster than chat API \\
+\rowcolor{RowStripe}
+\textbf{Gemini Decisions} (\texttt{gemini-dec-1}) \cite{google2026decisions} & Hosted API (Nov 11, 2026) & \emph{Undisclosed} & \texttt{Noul}, \texttt{Choice}, \texttt{Score}; Text, Img, PDF, Audio, Vid & \emph{Undisclosed} (single-pass parallel evaluation) & \emph{Undisclosed} & \$0.10/M in (paid tier), \$0 out; free AI Studio prototyping tier \\
+\textbf{Other Hosted APIs} (Pplx, MSFT, Liquid) \cite{bodner2026rulesofthumb} & Hosted APIs (Sep--Oct 2026) & \emph{Undisclosed} (Pplx 27B open var.) & \texttt{Choice}, \texttt{Noul}, \texttt{Score} (varies by vendor) & \emph{Undisclosed} (hosted); LM-head/adapter variants & \emph{Undisclosed} & \$0.01/M (\texttt{pplx-flash}) to \$0.042/M (\texttt{microsoft-dec-1}, \texttt{d1-ultra}) \\
+\midrule
+\rowcolor{RowStripe}
+\textbf{Laya} (\texttt{0.3.20/21}) \cite{convai2026laya,nandakishore2026laya} & Open weights (Sep 18, 2026) & ModernBERT-L (421M) / mmBERT (322M) & \texttt{Choice}, \texttt{Score}, \texttt{Noul}; Text (En / 100+ langs) & Mask-marker contextual embedding; 192-tok option budget & Supervised + per-option-count temp scaling (shipped $T{>}1$) & Apache-2.0; 512-tok base; 18--31\,ms/dec GPU; severe under-conf.\ \& order bias \\
+\textbf{Visual Jev} \cite{yu2026visualjev} & Open recipe (Sep/Nov 2026) & Qwen3-VL-4B / 8B (LoRA) & \texttt{Choice} ($\le 16$), 3-way Claim; Image, Text & Frozen vision + shared KV prefix + LM-head letter logits & Full-vocab answer-token SFT + task-local TS & 3.7$\times$ speedup (5.6\,ms/q @ 32 Q/img); 24.3\% KV via vLLM APC \\
+\rowcolor{RowStripe}
+\textbf{LLM-as-Jev} \cite{li2026llmasjev} & Open recipe (Oct 2026) & Qwen3.5-4B / Qwen3-0.6B & Arbitrary-$K$ \texttt{Choice}, \texttt{Noul}; Text, Img & Prefix-free numeric suffix trie over frozen LM head & Training-free OR tree-listwise loss + 3 KL anchors ($\lambda{=}1$) & $\le\lfloor\log_{10}K\rfloor{+}2$ steps; Thinking mode hits 94.8\% JevBench \\
+\textbf{Jeva-4B} \cite{li2026jeva} & Open weights (Oct 2026) & Qwen3.5-4B (LoRA + 13.4M head) & Open/closed \texttt{Choice}, \texttt{Noul}, \texttt{Score}; Text & Independent opt encoding + $L{=}1$ cross-attn + coverage gate & Multi-stage open-set CE + ordinal CDF + Brier/margin & \textbf{0.00\%} order flips; 98.66\% null AUROC; 28$\times$ atomic option cache; $K{\le}2048$ \\
+\rowcolor{RowStripe}
+\textbf{NDM-Block} \cite{antunes2026ndm} & Open arch.\ (Oct 2026) & mmBERT-base (110M + 6.4M head) & \texttt{Choice}, \texttt{Score}, \texttt{Noul}, Adequacy; Text (Pt/En) & 3-level prefix-tree block mask + shared sibling RoPE + Set head & Direct proper scoring (CE+Brier, RPS, Adequacy BCE) + TS & \textbf{0\%} order flips; exact state KV cache ($\sim$10$\times$ extra Q); beats NDM-Pair \\
+\textbf{StartLux-Decision} \cite{zhuang2026startlux} & Open weights (Oct 2026) & Hybrid 0.8B--27B (8/32 full attn) & \texttt{Choice} ($\le 26$ / grouped), \texttt{Noul}, \texttt{Score}; Text, Img & LM-head letters; Instant (bidir full-attn) vs.\ AutoThink (causal) & 3-stage SFT + \textbf{$\text{RLCD}^2$} (decision-weighted proper score RL) & 262k ctx; 31--98\,ms H200; AutoThink 86.9\% DecisionPivot, 9.6$\times$ prefix reuse \\
+\rowcolor{RowStripe}
+\textbf{SII-Decision} \cite{duan2026jeval} & Open weights (Oct 2026) & Qwen3.5-4B / Qwen3.8-27B & \texttt{Choice}, \texttt{Noul}, \texttt{Score}; En+Zh Text & Single-pass label readout (frozen embed/output layer) & Reasoning-to-Readout Self-Distillation (39k unlabeled Qs) & 79.24\% JEVal (ECE 0.0149, \#1 DM); 58.7--112.2\,ms H100 ($\le$1k tok) \\
+\textbf{Small Heads} (\texttt{decide-27b}) \cite{rastogi2026smallheads} & Open weights (Nov/Dec 2026) & Qwen3 0.6--14B; Qwen3.8-27B & \texttt{Choice}, \texttt{Noul}, \texttt{Score}; Text & Joint-prompt causal cosine head (0.53M @ 0.6B) & Soft CE + two-level post-hoc TS (1.54M Qs for 27B) & 2.1$\times$ faster than 27.3M Clef head; 90.0\% DecideBench v2; order-sensitive \\
+\rowcolor{RowStripe}
+\textbf{GUI-JEV} \cite{dong2026guijev} & Open weights (Nov 2026) & Qwen3.5-35B-A3B (MoE, 3B act.) & 4-slot action blocks (13 ops) + spatial ptr + $8{\times}8$ offset; Img & Single-pass visual grounding \& action-codebook heads & 3-stage grounding + ProCUA + 100k replay-verified demos & 97.7\% ScreenSpot-v2 (0.42s), 79.95\% SS-Pro, 62.3\% OSWorld-V (w/ writer) \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\scriptsize
+\item \textit{Note:} All late-2026 academic systems above are verified arXiv preprints (versions logged in references). ``\emph{Undisclosed}'' explicitly denotes architectural or training internals that vendors have not publicly documented as of December~6, 2026. Pricing reflects published API rates; local latency depends on GPU hardware and sequence length.
+\end{tablenotes}
+\end{threeparttable}
+\end{table*}
+
+\subsection{Intellectual Lineage: What Is New Versus Inherited}
+\label{sec:found_lineage}
+
+A recurring pitfall in early \tdm{} commentary is treating the typed interface as a wholesale architectural invention. Careful lineage tracing by Tang and Zheng~\cite{tang2026audit} reveals that virtually every individual ingredient of a \tdm{} descends directly from established NLP and machine learning research:
+\begin{itemize}
+  \item \textbf{Discriminative Grounding and Verbalizer Scoring:} Pretrained bidirectional encoders such as BERT~\cite{devlin2019bert} and ModernBERT~\cite{warner2025modernbert} established masked/pooled classification, while zero-shot NLI classifiers~\cite{yin2019zeroshotnli} enabled runtime label specification. In generative LMs, Pattern-Exploiting Training (PET)~\cite{schick2021pet}, LM-BFF~\cite{gao2021lmbff}, and GPT-3 likelihood scoring~\cite{brown2020gpt3} cast classification as restricted token probability scoring, and PanGu~\cite{gu2023pangu} argued explicitly for \emph{discriminative} plan scoring over unconstrained generation when grounding LMs to real-world environments. Crucially, this literature also documented surface-form competition~\cite{holtzman2021surface}, contextual calibration bias~\cite{zhao2021calibrate}, and multiple-choice option-order and symbol-binding fragility~\cite{zheng2024mcq,pezeshkpour2024order}---the exact failure modes that resurface across \tdms{} (Section~\ref{sec:rel_bias}).
+  \item \textbf{Grammar-Constrained Decoding:} Finite-state and context-free grammar engines such as Outlines~\cite{willard2023outlines} and XGrammar~\cite{dong2025xgrammar} already enforce 100\% schema-valid JSON or enum outputs via token masking. A \texttt{Choice} over $K$ options is the simplest constrained grammar; \tdms{} differ by returning the full renormalized distribution in one parallel pass rather than sampling sequential tokens, while inheriting the known accuracy penalty of suppressing intermediate computation on reasoning-heavy tasks~\cite{tam2024letmespeak}.
+  \item \textbf{Discriminative Rerankers, Judges, and Guardrails:} Pointwise yes/no rerankers such as monoT5~\cite{nogueira2020monot5}, LLM-as-a-Judge frameworks~\cite{zheng2023mtbench}, rubric-conditioned evaluators such as G-Eval~\cite{liu2023geval} and Prometheus~\cite{kim2024prometheus}, and safety classifiers such as Llama Guard~\cite{inan2023llamaguard} and WildGuard~\cite{han2024wildguard} all map text to structured verdicts or label probabilities. \tdms{} generalize these specialized scorers to arbitrary runtime option sets and multi-question batching over a single shared state.
+  \item \textbf{Proper Scoring, Calibration, and Model Cascades:} Proper scoring rules~\cite{brier1950verification,gneiting2007strictly}, post-hoc calibration (Platt scaling~\cite{platt1999probabilistic}, isotonic regression~\cite{zadrozny2002isotonic}, temperature scaling~\cite{guo2017calibration}), optimum reject options~\cite{chow1970optimum}, selective classification~\cite{geifman2017selective}, learning to defer~\cite{madras2018defer}, conformal risk control~\cite{angelopoulos2023conformal}, and LLM routing/cascades (FrugalGPT~\cite{chen2024frugalgpt}, RouteLLM~\cite{ong2025routellm}, RouterBench~\cite{hu2024routerbench}) provide the entire mathematical toolkit for \tdm{} gating and escalation.
+\end{itemize}
+
+What \tdms{} genuinely contribute at the \emph{systems and product-contract level} is the unified packaging of four capabilities into a single general-purpose primitive: (1)~runtime caller-defined schemas with optional natural-language rubrics, (2)~shared-state multi-question amortization, (3)~calibration elevated to a primary post-training objective rather than an afterthought, and (4)~zero-text-generation economics (\$0 output billing and sub-second single-pass latency). Table~\ref{tab:lineage} summarizes the commercial and open-weight ecosystem as of December~2026.
+
+\subsection{Four-Dimensional Taxonomy}
+\label{sec:found_taxonomy}
+
+To systematically organize methods and resolve attribution confounds, we classify \tdm{} research along four orthogonal methodological axes crossed with agentic application domains (Fig.~\ref{fig:taxonomy}):
+\begin{enumerate}
+  \item \textbf{Decision Readout (Output Contract vs.\ Internal Head):} Explicitly decouples the exposed type interface (\texttt{Choice}, \texttt{Score}, \texttt{Noul}, \texttt{Box}, action-slot codebooks, or multiway numerical trees) from the internal scoring head (frozen LM-head letters, prefix-free suffix tries, lightweight cosine/pointer/bilinear projections, cross-attention schema heads, or permutation-equivariant encoder/set architectures).
+  \item \textbf{Learning Signals:} Separates supervised task adaptation (answer-token SFT, KL-anchored LoRA, contrastive commit ranking, reasoning-to-readout self-distillation) from explicit calibration and deliberative objectives (direct strictly proper scoring rules, proprietary \rlcd{}, $\text{RLCD}^2$, and Post-Rationale Distribution Optimization), keeping undisclosed commercial recipes explicitly isolated.
+  \item \textbf{Uncertainty Handling:} Distinguishes \emph{output validity} (always 100\% under typed contracts) from \emph{decision correctness} and \emph{probability reliability} (raw probabilities, temperature/isotonic/policy-aware recalibration, null-awareness/abstention gates, finite-sample risk certification, and adversarial/bias stability).
+  \item \textbf{Inference Organization:} Captures how computation is amortized and coordinated: single-pass independent evaluation, causal KV prefix caching, prefix-tree block-attention state caching, atomic option-memory caching, simulator-coupled lookahead, sparse planner--executor delegation, and confidence-triggered System-1$\to$System-2 escalation.
+\end{enumerate}
+
+\input{figures/fig2_taxonomy}

@@ -1,0 +1,40 @@
+\begin{figure}[!t]
+\centering
+\begin{minipage}{\columnwidth}
+\footnotesize
+\hrule height 0.9pt
+\vspace{3pt}
+\textbf{Algorithm 1:} Scoped Delegation and Certified Selective Control for TDM Agents
+\vspace{3pt}
+\hrule height 0.5pt
+\vspace{3pt}
+\begin{algorithmic}[1]
+\REQUIRE Goal $g$, sparse planner $\Pi_{\text{S2}}$, calibrated TDM $f_\theta$, deterministic builder $\mathcal{B}$, optional simulator $\mathcal{M}_{\text{sim}}$, held-out UCB thresholds $(\tau_{\text{cov}}, \tau_{\text{act}})$, delegation cap $H_{\max}$.
+\STATE Compile initial subgoal list $\{g_1,\dots,g_L\}$, bindings $B$, and stop predicates via $\Pi_{\text{S2}}(g, s_0)$; initialize cost ledger $\mathbf{C} \leftarrow \mathbf{0}$.
+\FOR{each subgoal $g_\ell$ and step $t = 1, \dots, H_{\max}$}
+  \STATE Observe state $s_t$; construct typed candidate set $\mathcal{A}_t \leftarrow \mathcal{B}(s_t, B) \cup \{\texttt{DONE}, \texttt{BREAK}\}$ \hfill $\triangleright$ log $C_{\text{perc}}, C_{\text{cand}}$
+  \IF{deterministic lookahead $\mathcal{M}_{\text{sim}}$ is available}
+    \STATE Augment each $a \in \mathcal{A}_t$ with 1-step simulated outcome $\hat{s}_{t+1}(a) \leftarrow \mathcal{M}_{\text{sim}}(s_t, a)$ \hfill $\triangleright$ \cite{yang2026codeowns}
+  \ENDIF
+  \STATE Query $f_\theta(s_t, \{q_{\text{cov}}, q_{\text{act}}\})$ in one shared-state pass: obtain null/coverage prob.\ $\rho_t$, action distribution $\mathbf{p}_t \in \Delta(\mathcal{A}_t)$, and recalibrated confidence $s_t^{\text{cal}}$ \hfill $\triangleright$ log $C_{\text{tdm}}$
+  \IF{$\rho_t < \tau_{\text{cov}}$ \OR $s_t^{\text{cal}} < \tau_{\text{act}}$ \OR program guard detects stall/loop}
+    \STATE Escalate to $\Pi_{\text{S2}}$ (\texttt{Rescue} / \texttt{AutoThink}) to revise $g_\ell, B$ or emit action $a_t$ \hfill $\triangleright$ log $C_{\text{esc}}, C_{\text{aux}}$
+  \ELSE
+    \STATE $a_t \leftarrow \argmax_{a \in \mathcal{A}_t} p_{t,a}$
+    \IF{$a_t$ requires open-ended text payload (\texttt{TYPE})}
+      \STATE Invoke on-demand writer $\Pi_{\text{write}}(s_t, a_t)$ \hfill $\triangleright$ \cite{dong2026guijev}; log $C_{\text{aux}}$
+    \ENDIF
+  \ENDIF
+  \STATE Validate $a_t$ via admission guard; execute $a_t$ \hfill $\triangleright$ log $C_{\text{env/retry}}$
+  \IF{$a_t = \texttt{DONE}$ and visible stop predicate holds}
+    \STATE \textbf{break} to next subgoal $g_{\ell+1}$
+  \ENDIF
+\ENDFOR
+\STATE Run final state verification (\texttt{Review}) via $\Pi_{\text{S2}}$; report success $\mathrm{SR}$ and cost per delivered success $C_{\text{eff}} = \mathbb{E}[C_{\text{all}}]/\mathrm{SR}$.
+\end{algorithmic}
+\vspace{3pt}
+\hrule height 0.9pt
+\end{minipage}
+\caption{Canonical hybrid control loop unifying the five structural deployment laws: deterministic candidate building and program guards (ScopeAct~\cite{zhang2026scopeact}), simulator-coupled lookahead~\cite{yang2026codeowns}, decoupled coverage or companion-Noul screening (Jeva~\cite{li2026jeva}), finite-sample UCB confidence gating (REFLEX~\cite{wu2026reflex}, JEV-as-a-Judge~\cite{li2026jevjudge}), on-demand text writing (GUI-JEV~\cite{dong2026guijev}), and six-term cost accounting~\cite{ling2026fasterdecisions}.}
+\label{fig:algorithm}
+\end{figure}
